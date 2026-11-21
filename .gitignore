@@ -1,0 +1,6 @@
+build/bin/
+build/obj/
+build/tools/metadata.json
+build/tools/__pycache__/
+build/.cache/
+compile_commands.json

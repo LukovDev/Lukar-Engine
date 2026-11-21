@@ -1,0 +1,55 @@
+{
+    "program-name":  "engine",
+    "program-icon":  "data/icons/icon.ico",
+    "source-dirs":   [
+        "src/core/",
+        "src/main/"
+    ],
+    "build-dir":     "build/",
+    "bin-dir-name":  "bin",
+    "obj-dir-name":  "obj",
+    "libs-output":   "",
+    "build-logging": true,
+    "multi-threads": true,
+    "strip":         false,
+    "progress-percent": false,
+    "console-disabled": false,
+    "defines":       [],
+    "includes":      [
+        "/opt/homebrew/include/",
+        "src/include/",
+        "src/"
+    ],
+    "libraries":     [
+        "/opt/homebrew/lib/",
+        "src/libs/"
+    ],
+    "libnames":      [
+        "SDL3"
+    ],
+    "embeds":        [],
+    "optimization":  "-O3",
+    "std-c":         "c23",
+    "std-cpp":       "c++23",
+    "compiler-s":    "gcc",
+    "compiler-c":    "gcc",
+    "compiler-cpp":  "g++",
+    "linker":        "g++",
+    "ld-file":       "",
+    "warnings": [
+        "-Wall",
+        "-Wextra",
+        "-Werror=implicit-function-declaration"
+    ],
+    "compile-flags-s": [],
+    "compile-flags-c": [
+        "-march=native",
+        "-g"
+    ],
+    "compile-flags-cpp": [
+        "-march=native",
+        "-g"
+    ],
+    "linker-flags":  [],
+    "commands-after-build": []
+}
