@@ -3,6 +3,7 @@
     "program-icon":  "data/icons/icon.ico",
     "source-dirs":   [
         "src/core/",
+        "src/graphics/",
         "src/main/"
     ],
     "build-dir":     "build/",

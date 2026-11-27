@@ -65,6 +65,22 @@ static inline double Time_now(double *x) {
 }
 
 
+// Монотонный таймер высокого разрешения (в секундах от старта системы):
+static inline double Time_monotonic(void) {
+    #if defined(_WIN32) || defined(_WIN64)
+        static LARGE_INTEGER freq = {0};
+        if (freq.QuadPart == 0) QueryPerformanceFrequency(&freq);
+        LARGE_INTEGER counter;
+        QueryPerformanceCounter(&counter);
+        return (double)counter.QuadPart / (double)freq.QuadPart;
+    #else
+        struct timespec ts;
+        clock_gettime(CLOCK_MONOTONIC, &ts);
+        return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+    #endif
+}
+
+
 // Остановить выполнение кода на определенное время в секундах с дробной частью (малая точность чем у Time_delay):
 static inline void Time_sleep(double seconds) {
     if (seconds <= 0.0) { return; }
@@ -90,15 +106,15 @@ static inline void Time_delay(double seconds) {
         const double OS_TICK = 0.001;
     #endif
 
-    double start = Time_now(nullptr);                     // Получаем текущее время.
+    double start = Time_monotonic();                      // Получаем текущее время.
     double sleep_dur = seconds - fmod(seconds, OS_TICK);  // Сколько реально времени точно можно поспать.
     if (sleep_dur > 0.0) { Time_sleep(sleep_dur); }       // Спим не нагружая процессор циклом.
     double target = start + seconds;
-    while (Time_now(nullptr) < target);  // Докручиваем время проверяя текущее время с целевым временем.
+    while (Time_monotonic() < target);  // Докручиваем время проверяя текущее время с целевым временем.
 }
 
 
-// Узнать у устройства смещение часового времени:
+// Узнать у устройства смещение часового пояса:
 static inline TimeOffsetUTC Time_get_utc_offset(void) {
     // Вычисляем:
     time_t now = time(nullptr);
