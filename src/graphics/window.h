@@ -14,6 +14,7 @@
 
 
 // Объявление структур:
+typedef struct Input Input;    // Псевдообъявление чтобы избежать циклического включения файлов.
 typedef struct Window Window;  // Структура окна.
 
 
@@ -25,6 +26,7 @@ struct Window {
         SDL_WindowID id;  // ID окна (нужен для фильтрации событий).
         uint64_t freq;    // Частота таймера.
         uint64_t uptime;  // Время в секундах от начала создания окна.
+        Input *input;     // Система ввода.
         bool opened;      // Окно открыто (после Window_open).
         bool closing;     // Запрос на закрытие окна. Обрабатывается в разрешенном месте.
     } vars;
@@ -205,6 +207,9 @@ double Window_get_time(Window *self);
 
 // Получить айди этого окна:
 uint32_t Window_get_id(Window *self);
+
+// Получить айди окна у события:
+uint32_t Window_get_event_id(const SDL_Event *event);
 
 // Получить айди дисплея на котором расположено это окно:
 uint32_t Window_get_display_id(Window *self);

@@ -8,7 +8,23 @@
 
 // Подключаем:
 #include <core/core.h>
+#include "input.h"
 #include "window.h"
+
+
+// Реализация установки позиции курсора мыши для системы ввода:
+static void Impl_set_mouse_pos(Window *self, int x, int y) {
+    if (!self || !self->vars.app || !self->vars.input || !self->vars.input->keyboard) return;
+    SDL_WarpMouseInWindow(self->vars.app, x, y);
+}
+
+
+// Реализация установки видимости курсора мыши для системы ввода:
+static void Impl_set_mouse_visible(Window *self, bool visible) {
+    if (!self || !self->vars.app || !self->vars.input || !self->vars.input->keyboard) return;
+    visible ? SDL_ShowCursor() : SDL_HideCursor();
+    self->vars.input->mouse->visible = visible;
+}
 
 
 // Создать окно:
@@ -20,6 +36,7 @@
     window->vars.id = 0;
     window->vars.freq = 0;
     window->vars.uptime = 0;  // Устанавливается после открытия окна.
+    window->vars.input = Input_create(Impl_set_mouse_pos, Impl_set_mouse_visible);
     window->vars.opened = false;
     window->vars.closing = false;
 
@@ -63,6 +80,9 @@ void Window_destroy(Window **window) {
     if ((*window)->config.icon != nullptr) {
         Pixmap_destroy(&(*window)->config.icon);
     }
+
+    // Освобождаем память системы ввода:
+    if ((*window)->vars.input) Input_destroy(&(*window)->vars.input);
 
     // Освобождаем память окна:
     mm_free(*window);
@@ -141,11 +161,10 @@ bool Window_close(Window *self) {
 
 // Обработать событие:
 void Window_handle_event(Window *self, const SDL_Event *event) {
-    if (!self || !self->vars.opened || !event) return;
-    if (event->type < SDL_EVENT_WINDOW_FIRST || event->type > SDL_EVENT_WINDOW_LAST) return;
-    if (event->window.windowID != self->vars.id) return;
+    if (!self || !self->vars.app || !self->vars.opened || !event) return;
+    if (Window_get_event_id(event) != self->vars.id) return;
 
-    // Если хотят закрыть окно:
+    // Обрабатываем события окна:
     switch (event->type) {
         // Если окно хотят закрыть:
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED: {
@@ -169,17 +188,20 @@ void Window_handle_event(Window *self, const SDL_Event *event) {
             if (self->scene.hide) self->scene.hide(self);
         } break;
     }
+
+    // Обрабатываем систему ввода:
+    Input_handler(self, event);
 }
 
 
 // Установить заголовок окна:
 void Window_set_title(Window *self, const char *title, ...) {
-    if (!self || !self->vars.app) return;
+    if (!self) return;
     va_list args;
     va_start(args, title);
     vsnprintf(self->config.title, sizeof(self->config.title), title, args);
     va_end(args);
-    SDL_SetWindowTitle(self->vars.app, self->config.title);
+    if (self->vars.app) SDL_SetWindowTitle(self->vars.app, self->config.title);
 }
 
 
@@ -192,7 +214,7 @@ const char* Window_get_title(Window *self) {
 
 // Установить иконку окна:
 void Window_set_icon(Window *self, Pixmap *icon) {
-    if (!self || !self->vars.app) return;
+    if (!self) return;
 
     // Проверяем валидность иконки:
     if (icon && (icon->channels < 3 || icon->channels > 4 || icon->is_hdr)) {
@@ -207,12 +229,12 @@ void Window_set_icon(Window *self, Pixmap *icon) {
     self->config.icon = Pixmap_copy(icon);
 
     if (!icon) {
-        SDL_SetWindowIcon(self->vars.app, nullptr);
+        if (self->vars.app) SDL_SetWindowIcon(self->vars.app, nullptr);
     } else {
         SDL_Surface *sdl_icon = SDL_CreateSurfaceFrom(
             icon->width, icon->height, icon->channels == 4 ? SDL_PIXELFORMAT_RGBA32 : SDL_PIXELFORMAT_RGB24,
             icon->data, icon->width * icon->channels);
-        if (sdl_icon) {
+        if (sdl_icon && self->vars.app) {
             SDL_SetWindowIcon(self->vars.app, sdl_icon);
             SDL_DestroySurface(sdl_icon);
         }
@@ -222,93 +244,95 @@ void Window_set_icon(Window *self, Pixmap *icon) {
 
 // Получить иконку окна:
 Pixmap* Window_get_icon(Window *self) {
-    if (!self || !self->vars.app) return nullptr;
+    if (!self) return nullptr;
     return self->config.icon;
 }
 
 
 // Установить видимость окна:
 void Window_set_visible(Window *self, bool visible) {
-    if (!self || !self->vars.app) return;
-    if (visible) SDL_ShowWindow(self->vars.app);
-    else SDL_HideWindow(self->vars.app);
+    if (!self) return;
     self->config.visible = visible;
+    if (self->vars.app) {
+        if (visible) SDL_ShowWindow(self->vars.app);
+        else SDL_HideWindow(self->vars.app);
+    }
 }
 
 
 // Получить видимость окна:
 bool Window_get_visible(Window *self) {
-    if (!self || !self->vars.app) return false;
+    if (!self) return false;
     return self->config.visible;
 }
 
 
 // Установить видимость заголовка окна:
 void Window_set_titlebar(Window *self, bool titlebar) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowBordered(self->vars.app, titlebar);
+    if (!self) return;
     self->config.titlebar = titlebar;
+    if (self->vars.app) SDL_SetWindowBordered(self->vars.app, titlebar);
 }
 
 
 // Получить видимость заголовка окна:
 bool Window_get_titlebar(Window *self) {
-    if (!self || !self->vars.app) return false;
+    if (!self) return false;
     return self->config.titlebar;
 }
 
 
 // Установить масштабируемость окна:
 void Window_set_resizable(Window *self, bool resizable) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowResizable(self->vars.app, resizable);
+    if (!self) return;
     self->config.resizable = resizable;
+    if (self->vars.app) SDL_SetWindowResizable(self->vars.app, resizable);
 }
 
 
 // Получить масштабируемость окна:
 bool Window_get_resizable(Window *self) {
-    if (!self || !self->vars.app) return false;
+    if (!self) return false;
     return self->config.resizable;
 }
 
 
 // Установить полноэкранный режим:
 void Window_set_fullscreen(Window *self, bool fullscreen) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowFullscreen(self->vars.app, fullscreen ? SDL_WINDOW_FULLSCREEN : 0);
+    if (!self) return;
     self->config.fullscreen = fullscreen;
+    if (self->vars.app) SDL_SetWindowFullscreen(self->vars.app, fullscreen ? SDL_WINDOW_FULLSCREEN : 0);
 }
 
 
 // Получить полноэкранный режим:
 bool Window_get_fullscreen(Window *self) {
-    if (!self || !self->vars.app) return false;
+    if (!self) return false;
     return self->config.fullscreen;
 }
 
 
 // Установить всегда на переднем плане или нет:
 void Window_set_always_top(Window *self, bool on_top) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowAlwaysOnTop(self->vars.app, on_top);
+    if (!self) return;
     self->config.always_top = on_top;
+    if (self->vars.app) SDL_SetWindowAlwaysOnTop(self->vars.app, on_top);
 }
 
 
 // Получить всегда на переднем плане или нет:
 bool Window_get_always_top(Window *self) {
-    if (!self || !self->vars.app) return false;
+    if (!self) return false;
     return self->config.always_top;
 }
 
 
 // Установить размер окна:
 void Window_set_size(Window *self, int width, int height) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowSize(self->vars.app, width, height);
+    if (!self) return;
     self->config.width = width;
     self->config.height = height;
+    if (self->vars.app) SDL_SetWindowSize(self->vars.app, width, height);
 }
 
 
@@ -321,9 +345,9 @@ void Window_get_size(Window *self, int *width, int *height) {
 
 // Установить ширину окна:
 void Window_set_width(Window *self, int width) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowSize(self->vars.app, width, self->config.height);
+    if (!self) return;
     self->config.width = width;
+    if (self->vars.app) SDL_SetWindowSize(self->vars.app, width, self->config.height);
 }
 
 
@@ -338,9 +362,9 @@ int Window_get_width(Window *self) {
 
 // Установить высоту окна:
 void Window_set_height(Window *self, int height) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowSize(self->vars.app, self->config.width, height);
+    if (!self) return;
     self->config.height = height;
+    if (self->vars.app) SDL_SetWindowSize(self->vars.app, self->config.width, height);
 }
 
 
@@ -373,10 +397,10 @@ void Window_get_position(Window *self, int *x, int *y) {
 
 // Установить минимальный размер окна:
 void Window_set_min_size(Window *self, int width, int height) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowMinimumSize(self->vars.app, width, height);
+    if (!self) return;
     self->config.min_width = width;
     self->config.min_height = height;
+    if (self->vars.app) SDL_SetWindowMinimumSize(self->vars.app, width, height);
 }
 
 
@@ -389,10 +413,10 @@ void Window_get_min_size(Window *self, int *width, int *height) {
 
 // Установить максимальный размер окна:
 void Window_set_max_size(Window *self, int width, int height) {
-    if (!self || !self->vars.app) return;
-    SDL_SetWindowMaximumSize(self->vars.app, width, height);
+    if (!self) return;
     self->config.max_width = width;
     self->config.max_height = height;
+    if (self->vars.app) SDL_SetWindowMaximumSize(self->vars.app, width, height);
 }
 
 
@@ -473,6 +497,13 @@ double Window_get_time(Window *self) {
 uint32_t Window_get_id(Window *self) {
     if (!self || !self->vars.app) return 0;
     return (uint32_t)self->vars.id;
+}
+
+
+// Получить айди окна у события:
+uint32_t Window_get_event_id(const SDL_Event *event) {
+    SDL_Window *window = SDL_GetWindowFromEvent(event);
+    return window ? SDL_GetWindowID(window) : 0;
 }
 
 

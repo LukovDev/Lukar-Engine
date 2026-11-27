@@ -66,62 +66,70 @@ static void hide(Window *self) {
 }
 
 
+static void create_window(Array *pool) {
+    Window *window = Window_create();
+    window->scene.start = start;
+    window->scene.destroy = destroy;
+    window->scene.resize = resize;
+    window->scene.show = show;
+    window->scene.hide = hide;
+    Array_push(pool, &window);
+}
+
+
 // Функция движка с главным циклом программы:
 static void engine(void) {
-    Window *window_1 = Window_create();
-    Window *window_2 = Window_create();
-    Window *window_3 = Window_create();
+    Array *window_pool = Array_create(sizeof(Window*), ARRAY_DEFAULT_CAPACITY);
 
-    Pixmap *icon = Pixmap_load("data/icons/logo2000.png", PIXMAP_RGBA);
-    Window_set_icon(window_1, icon);
-    Pixmap_destroy(&icon);
+    create_window(window_pool);
 
-    window_1->scene.start = start;
-    window_1->scene.destroy = destroy;
-    window_1->scene.resize = resize;
-    window_1->scene.show = show;
-    window_1->scene.hide = hide;
-
-    window_2->scene.start = start;
-    window_2->scene.destroy = destroy;
-    window_2->scene.resize = resize;
-    window_2->scene.show = show;
-    window_2->scene.hide = hide;
-
-    window_3->scene.start = start;
-    window_3->scene.destroy = destroy;
-    window_3->scene.resize = resize;
-    window_3->scene.show = show;
-    window_3->scene.hide = hide;
-
-    Window_open(window_1);
-    // Window_open(window_2);
-    // Window_open(window_3);
+    for (size_t i=0; i < Array_len(window_pool); i++) {
+        Window *window = (Window*)Array_get_ptr(window_pool, i);
+        Window_set_visible(window, false);
+        Window_open(window);
+        Window_set_size(window, 128, 128);
+        Window_set_position(window, ((i % 5)+1) * 128, ((i / 5)+1) * 128);
+        Window_set_visible(window, true);
+    }
 
     bool running = true;
     while (running) {
+        for (size_t i=0; i < Array_len(window_pool); i++) {
+            Window *window = (Window*)Array_get_ptr(window_pool, i);
+            Input_clear(window);
+        }
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             }
-            Window_handle_event(window_1, &event);
-            Window_handle_event(window_2, &event);
-            Window_handle_event(window_3, &event);
+            for (size_t i=0; i < Array_len(window_pool); i++) {
+                Window *window = (Window*)Array_get_ptr(window_pool, i);
+                if (!window) continue;
+                Window_handle_event(window, &event);
+            }
         }
 
         // Обрабатываем закрытие окон:
-        if (window_1->vars.closing) Window_close(window_1);
-        if (window_2->vars.closing) Window_close(window_2);
-        if (window_3->vars.closing) Window_close(window_3);
-        log_msg("time: %f\n", Time_monotonic());
+        for (size_t i=0; i < Array_len(window_pool); i++) {
+            Window *window = (Window*)Array_get_ptr(window_pool, i);
+            if (window && window->vars.closing) {
+                Window_close(window);
+                Window_destroy(&window);
+                Array_remove(window_pool, i, nullptr);
+            }
+        }
+        if (Array_len(window_pool) == 0) running = false;
 
         Time_delay(1.0 / 60.0);
     }
 
-    Window_destroy(&window_1);
-    Window_destroy(&window_2);
-    Window_destroy(&window_3);
+    for (size_t i=0; i < Array_len(window_pool); i++) {
+        Window *window = (Window*)Array_get_ptr(window_pool, i);
+        Window_destroy(&window);
+    }
+
+    Array_destroy(&window_pool);
 }
 
 

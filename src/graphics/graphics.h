@@ -13,7 +13,9 @@ extern "C" {
 
 
 // Подключаем:
+#include "input.h"
 #include "window.h"
+
 
 // Инициализация модуля графики:
 bool graphics_init(void);
