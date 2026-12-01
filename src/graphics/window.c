@@ -120,8 +120,6 @@ bool Window_open(Window *self) {
     // Настраиваем окно:
     Window_set_title(self, "%s", self->config.title);
     Window_set_icon(self, self->config.icon);
-    // Window_set_titlebar(self, self->config.titlebar);
-    // Window_set_resizable(self, self->config.resizable);
     Window_set_fullscreen(self, self->config.fullscreen);
     Window_set_always_top(self, self->config.always_top);
     Window_set_position(self, self->config.x, self->config.y);

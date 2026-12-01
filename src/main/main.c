@@ -34,7 +34,7 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char *argv[]) {
     );
 
     // Запускаем движок:
-    engine();
+    Engine_run();
 
     // Освобождаем модули:
     graphics_destroy();

@@ -8,6 +8,7 @@
 // Подключаем:
 #include <core/core.h>
 #include <graphics/graphics.h>
+#include "module.h"
 
 
 // Объявление структур:
@@ -16,27 +17,30 @@ typedef struct Engine Engine;  // Движок.
 
 // Движок:
 struct Engine {
-    bool init;
-    bool running;
-    Array *window_pool;
+    bool running;             // Флаг работы главного цикла.
+    Array *window_pool;       // Пул окон.
+    mtx_t window_pool_mutex;  // Мьютекс для работы с пулом окон.
 };
 
 
 // Глобальные переменные:
-extern Engine g_engine;
+extern Engine g_Engine;
 
 
-// Главная функция движка (главный цикл):
-void engine(void);
+// Запустить движок:
+void Engine_run(void);
 
-// Обработать события:
-void engine_handle_events(void);
+// Закрыть движок:
+void Engine_exit(void);
 
 // Создать окно (после создание необходимо его открыть через Window_open):
-Window* engine_create_window(void);
+Window* Engine_create_window(void);
 
 // Уничтожить окно:
-void engine_destroy_window(uint32_t id);
+void Engine_destroy_window(uint32_t id);
 
-// Получить окно по индексу в пулле:
-Window* engine_get_window(size_t index);
+// Получить окно по индексу в массиве:
+Window* Engine_get_window(size_t index);
+
+// Получить окно по его айди:
+Window* Engine_get_window_by_id(uint32_t id);

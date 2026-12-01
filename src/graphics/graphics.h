@@ -7,10 +7,6 @@
 
 #pragma once
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 
 // Подключаем:
 #include "input.h"
@@ -22,8 +18,3 @@ bool graphics_init(void);
 
 // Уничтожение модуля графики:
 bool graphics_destroy(void);
-
-
-#ifdef __cplusplus
-}
-#endif
