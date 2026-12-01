@@ -87,8 +87,6 @@ static void engine(void) {
         Window *window = (Window*)Array_get_ptr(window_pool, i);
         Window_set_visible(window, false);
         Window_open(window);
-        Window_set_size(window, 128, 128);
-        Window_set_position(window, ((i % 5)+1) * 128, ((i / 5)+1) * 128);
         Window_set_visible(window, true);
     }
 

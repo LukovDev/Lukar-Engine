@@ -3,6 +3,7 @@
     "program-icon":  "data/icons/icon.ico",
     "source-dirs":   [
         "src/core/",
+        "src/engine/",
         "src/graphics/",
         "src/main/"
     ],
@@ -28,7 +29,9 @@
     "libnames":      [
         "SDL3"
     ],
-    "embeds":        [],
+    "embeds":        [
+        "build/obj/shaders/"
+    ],
     "optimization":  "-O3",
     "std-c":         "c23",
     "std-cpp":       "c++23",
