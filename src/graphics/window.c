@@ -71,10 +71,8 @@ static void Impl_set_mouse_visible(Window *self, bool visible) {
 void Window_destroy(Window **window) {
     if (!window || !*window) return;
 
-    // Если окно создано, закрываем его:
-    if ((*window)->vars.app) {
-        SDL_DestroyWindow((*window)->vars.app);
-    }
+    // Закрываем окно:
+    Window_close(*window);
 
     // Уничтожаем иконку:
     if ((*window)->config.icon != nullptr) {
@@ -189,7 +187,7 @@ void Window_handle_event(Window *self, const SDL_Event *event) {
         } break;
     }
 
-    // Обрабатываем систему ввода:
+    // Просим систему ввода окна обработать это событие:
     Input_handler(self, event);
 }
 

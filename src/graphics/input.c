@@ -245,6 +245,13 @@ void Input_handler(Window *self, const SDL_Event *event) {
     Input *input = self->vars.input;
 
     switch (event->type) {
+        // Если окно потеряло фокус ввода, сбрасываем все зажатые клавиши и кнопки мыши (от случаев залипания ввода):
+        case SDL_EVENT_WINDOW_FOCUS_LOST: {
+            memset(input->keyboard->pressed, 0, input->keyboard->max_keys * sizeof(bool));
+            memset(input->mouse->pressed,    0, input->mouse->max_keys * sizeof(bool));
+            input->mouse->focused = false;
+        } break;
+
         // Если мышь зашла в окно:
         case SDL_EVENT_WINDOW_MOUSE_ENTER: {
             input->mouse->focused = true;
