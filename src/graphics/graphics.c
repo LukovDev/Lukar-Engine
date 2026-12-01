@@ -18,7 +18,6 @@ static bool init = false;
 // Инициализация модуля графики:
 bool graphics_init(void) {
     if (init) return false;
-    init = true;
 
     // Инициализация SDL:
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
@@ -31,6 +30,7 @@ bool graphics_init(void) {
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
     }
 
+    init = true;
     return true;
 }
 
@@ -39,5 +39,6 @@ bool graphics_init(void) {
 bool graphics_destroy(void) {
     if (!init) return false;
     SDL_Quit();
+    init = false;
     return true;
 }

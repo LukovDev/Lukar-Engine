@@ -1,5 +1,5 @@
 #
-# shaders.py - Скрипт компиляции HLSL-шейдеров. Является дополнением к основной системе сборки.
+# shadercross.py - Скрипт компиляции HLSL-шейдеров. Является дополнением к основной системе сборки.
 #
 # Этот скрипт должен быть запущен в каталоге "<build-dir>/tools/" и перед build.py
 # Скрипт использует настройки config.json и инструменты из основной системы сборки программы!
@@ -147,9 +147,9 @@ def main() -> None:
     sc_bin = resolve_shadercross(tools_dir)
 
     # Настройки:
-    obj_full_dn = os.path.join(Vars.build_dn, Vars.obj_dn)  # Папка obj файлов сборки.
-    shaders_out_dn = os.path.join(obj_full_dn, "shaders")   # Папка скомпилированных шейдеров.
-    meta_path = os.path.join(shaders_out_dn, "shaders.json")  # Путь до файла метаданных.
+    obj_full_dn = os.path.join(Vars.build_dn, Vars.obj_dn)        # Папка obj файлов сборки.
+    shaders_out_dn = os.path.join(obj_full_dn, "shaders")         # Папка скомпилированных шейдеров.
+    meta_path = os.path.join(shaders_out_dn, "shadercross.json")  # Путь до файла метаданных.
 
     # Восстанавливаем папку скомпилированных шейдеров если её нету:
     os.makedirs(shaders_out_dn, exist_ok=True)

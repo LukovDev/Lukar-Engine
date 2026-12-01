@@ -4,4 +4,5 @@
 cd build/tools/
 
 # Запуск скрипта сборки:
+python3 shadercross.py "$@"
 python3 build.py "$@"

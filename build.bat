@@ -1,6 +1,6 @@
 @echo off
 
 cd .\build\tools\
-python shaders.py %*
+python shadercross.py %*
 python build.py %*
 cd ..\..\
