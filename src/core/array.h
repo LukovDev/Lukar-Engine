@@ -80,6 +80,9 @@ void Array_reverse(Array *arr);
 // Заполнить массив элементами:
 void Array_fill(Array *arr, const void *element, size_t count);
 
+// Изменить длину массива (при увеличении новые элементы заполняются нулями):
+void Array_resize(Array *arr, size_t new_len);
+
 // Найти элемент и вернуть его индекс + 1 (счет не с нуля). 0 = нет такого элемента:
 size_t Array_find(Array *arr, const void *element);
 

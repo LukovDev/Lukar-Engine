@@ -4,11 +4,7 @@
 
 
 // Подключаем:
-#include "std.h"
-#include "mm.h"
-#include "math.h"
-#include "array.h"
-#include "logger.h"
+#include <core/core.h>
 #include "node.h"
 
 

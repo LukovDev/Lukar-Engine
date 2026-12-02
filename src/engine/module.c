@@ -70,7 +70,8 @@ void Module_sort(void) {
 // Вызвать start() у всех модулей:
 void Module_start(void) {
     if (!g_ModuleArray) return;
-    for (size_t i = 0; i < Array_len(g_ModuleArray); i++) {
+    size_t len = Array_len(g_ModuleArray);
+    for (size_t i = 0; i < len; i++) {
         Module *m = (Module *)Array_get(g_ModuleArray, i);
         if (m && m->start) m->start();
     }
@@ -80,7 +81,8 @@ void Module_start(void) {
 // Вызвать update() у всех модулей:
 void Module_update(void) {
     if (!g_ModuleArray) return;
-    for (size_t i = 0; i < Array_len(g_ModuleArray); i++) {
+    size_t len = Array_len(g_ModuleArray);
+    for (size_t i = 0; i < len; i++) {
         Module *m = (Module *)Array_get(g_ModuleArray, i);
         if (m && m->update) m->update();
     }

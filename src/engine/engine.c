@@ -36,7 +36,8 @@ static void _handle_exit_(void) {
     if (!_engine_init_) return;
 
     // Уничтожаем все окна:
-    for (size_t i=0; i < Array_len(g_Engine.window_pool); i++) {
+    size_t len = Array_len(g_Engine.window_pool);
+    for (size_t i = 0; i < len; i++) {
         Window *window = Engine_get_window(i);
         Window_destroy(&window);
     }
@@ -57,7 +58,8 @@ static void _handle_events_(void) {
 
     // Очищаем системы ввода окон перед обработкой событий:
     mtx_lock(&g_Engine.window_pool_mutex);
-    for (size_t i=0; i < Array_len(g_Engine.window_pool); i++) {
+    size_t len = Array_len(g_Engine.window_pool);
+    for (size_t i = 0; i < len; i++) {
         Input_clear(Engine_get_window(i));  // Очищает межкадровые состояния системы ввода у окна.
     }
     mtx_unlock(&g_Engine.window_pool_mutex);
@@ -72,7 +74,8 @@ static void _handle_events_(void) {
 
         // Обрабатываем события для каждого из окон:
         mtx_lock(&g_Engine.window_pool_mutex);
-        for (size_t i=0; i < Array_len(g_Engine.window_pool); i++) {
+        size_t len = Array_len(g_Engine.window_pool);
+        for (size_t i = 0; i < len; i++) {
             Window_handle_event(Engine_get_window(i), &event);
         }
         mtx_unlock(&g_Engine.window_pool_mutex);
@@ -108,7 +111,7 @@ static void _mainloop_(void) {
         Module_update();
 
         // Задержка цикла:
-        Time_delay(1.0 / 60.0);
+        Time_delay(1.0 / 10.0);
     }
 
     // Уничтожаем модули:
@@ -174,7 +177,8 @@ Window* Engine_get_window_by_id(uint32_t id) {
 
     // Линейный поиск. Окон все равно будет не так много, так что не страшно:
     mtx_lock(&g_Engine.window_pool_mutex);
-    for (size_t i = 0; i < Array_len(g_Engine.window_pool); i++) {
+    size_t len = Array_len(g_Engine.window_pool);
+    for (size_t i = 0; i < len; i++) {
         Window *window = Engine_get_window(i);
         if (window->vars.id == id) {
             mtx_unlock(&g_Engine.window_pool_mutex);

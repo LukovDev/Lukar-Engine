@@ -6,9 +6,7 @@
 
 
 // Подключаем:
-#include "std.h"
-#include "math.h"
-#include "array.h"
+#include <core/core.h>
 
 
 // Определения:

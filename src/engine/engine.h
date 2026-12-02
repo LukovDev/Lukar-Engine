@@ -8,7 +8,9 @@
 // Подключаем:
 #include <core/core.h>
 #include <graphics/graphics.h>
+#include "ecs.h"
 #include "module.h"
+#include "node.h"
 
 
 // Объявление структур:

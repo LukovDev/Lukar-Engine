@@ -79,14 +79,18 @@ void Array_shrink(Array *arr, double factor) {
 
 // Добавить элемент в массив (передайте указатель на данные, которые надо скопировать внутрь массива):
 void Array_push(Array *arr, const void *element) {
-    if (!arr || !element) return;
+    if (!arr) return;
 
     // Проверяем вместимость массива:
     check_maybe_growth(arr);
 
     // Логика: dst = (char*)data + len*item_size:
     void *dst = (char*)arr->data + (arr->len * arr->item_size);
-    memcpy(dst, element, arr->item_size);
+    if (element) {
+        memcpy(dst, element, arr->item_size);
+    } else {
+        memset(dst, 0, arr->item_size);
+    }
     arr->len++;
 }
 
@@ -186,6 +190,33 @@ void Array_fill(Array *arr, const void *element, size_t count) {
         memcpy(dst + filled * arr->item_size, dst, copy_count * arr->item_size);
         filled += copy_count;
     }
+}
+
+
+// Изменить длину массива (при увеличении новые элементы заполняются нулями):
+void Array_resize(Array *arr, size_t new_len) {
+    if (!arr) return;
+
+    // Если нужно расширить массив:
+    if (new_len > arr->len) {
+        // Если не хватает capacity, расширяем геометрически или сразу до new_len:
+        if (new_len > arr->capacity) {
+            size_t new_capacity = (size_t)(arr->capacity * ARRAY_GROWTH_FACTOR);
+            if (new_capacity < new_len) new_capacity = new_len;
+
+            size_t size;
+            if (ckd_mul(&size, arr->item_size, new_capacity)) mm_alloc_error();
+            arr->data = mm_realloc(arr->data, size);
+            arr->capacity = new_capacity;
+        }
+
+        // Зануляем только новый добавленный хвост одним быстрым memset:
+        size_t added_bytes = (new_len - arr->len) * arr->item_size;
+        void *tail_ptr = (char*)arr->data + (arr->len * arr->item_size);
+        memset(tail_ptr, 0, added_bytes);
+    }
+
+    arr->len = new_len;
 }
 
 
