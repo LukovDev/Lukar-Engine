@@ -7,7 +7,7 @@
 //
 // Сущности с айди 0 зарезервированы как невалидные.
 // Максимальное количество сущностей ограничено размером uint32_t - 1.
-// Максимальное количество компонетов и пулов для них ограничено uint64_t - 1.
+// Максимальное количество компонетов и пулов для них ограничено uint32_t - 1. (ограничено объёмом ОЗУ).
 //
 
 
@@ -18,6 +18,10 @@
 
 // Тип указателя на функцию системы для удобного извлечения из Array:
 typedef void (*ECSSystemFn)(ECS *ecs);
+
+
+// Константы:
+static const size_t _INIT_ARRAY_SIZE_ = 1'048'576;  // 1 млн элементов для всего, что связано с сущностями.
 
 
 // Лениво расширяем sparse_index пула до актуального max_entities:
@@ -86,9 +90,9 @@ ECS* ECS_create(void) {
     // Заполняем поля:
     ecs->pools = Array_create(sizeof(ECSComponentsPool), ARRAY_DEFAULT_CAPACITY);
     ecs->systems = Array_create(sizeof(ECSSystemFn), ARRAY_DEFAULT_CAPACITY);
-    ecs->entity_pool = Array_create(sizeof(ECSEntity), 1'048'576);
-    ecs->remove_buffer = Array_create(sizeof(ECSRemoveCommand), 1'048'576);
-    ecs->versions = Array_create(sizeof(uint32_t), 1'048'576);
+    ecs->entity_pool = Array_create(sizeof(ECSEntity), _INIT_ARRAY_SIZE_);
+    ecs->removebuffer = Array_create(sizeof(ECSRemoveCommand), _INIT_ARRAY_SIZE_);
+    ecs->versions = Array_create(sizeof(uint32_t), _INIT_ARRAY_SIZE_);
     ecs->max_entities = 1;  // Счетчик который никогда не уменьшается. Сущность 0 зарезервирована как несуществующая.
 
     // Резервируем ноль:
@@ -114,7 +118,7 @@ void ECS_destroy(ECS **ecs) {
     Array_destroy(&(*ecs)->pools);
     Array_destroy(&(*ecs)->systems);
     Array_destroy(&(*ecs)->entity_pool);
-    Array_destroy(&(*ecs)->remove_buffer);
+    Array_destroy(&(*ecs)->removebuffer);
     Array_destroy(&(*ecs)->versions);
 
     mm_free(*ecs);
@@ -146,7 +150,7 @@ ECSEntity ECS_entity_create(ECS *ecs) {
 // Уничтожить сущность:
 void ECS_entity_destroy(ECS *ecs, ECSEntity entity) {
     if (!ecs || !entity.index) return;
-    Array_push(ecs->remove_buffer, &(ECSRemoveCommand){
+    Array_push(ecs->removebuffer, &(ECSRemoveCommand){
         .entity=entity, .component_id=0
     });
 }
@@ -169,7 +173,7 @@ ECSComponentID ECS_component_register(ECS *ecs, size_t size) {
     pool.components = Array_create(size, ARRAY_DEFAULT_CAPACITY);
     pool.to_entity = Array_create(sizeof(ECSEntity), ARRAY_DEFAULT_CAPACITY);
 
-    size_t cap = ecs->max_entities > 0 ? ecs->max_entities : 1'048'576;
+    size_t cap = ecs->max_entities > 0 ? ecs->max_entities : _INIT_ARRAY_SIZE_;
     pool.sparse_index = Array_create(sizeof(uint32_t), cap);
 
     // Инициализируем sparse_index до текущего количества сущностей:
@@ -254,7 +258,7 @@ bool ECS_component_has(ECS *ecs, ECSEntity entity, ECSComponentID component_id) 
 // Удалить компонент у сущности:
 void ECS_component_remove(ECS *ecs, ECSEntity entity, ECSComponentID component_id) {
     if (!ecs || !entity.index || !component_id) return;
-    Array_push(ecs->remove_buffer, &(ECSRemoveCommand){
+    Array_push(ecs->removebuffer, &(ECSRemoveCommand){
         .entity=entity, .component_id=component_id
     });
 }
@@ -270,16 +274,16 @@ void ECS_system_register(ECS *ecs, void (*system)(ECS *ecs)) {
 // Выполнить очистку элементов в буфере команд на уничтожение:
 void ECS_flush_removebuffer(ECS *ecs) {
     if (!ecs) return;
-    size_t len = Array_len(ecs->remove_buffer);
+    size_t len = Array_len(ecs->removebuffer);
     if (len > 0) {
-        ECSRemoveCommand *cmds = (ECSRemoveCommand*)ecs->remove_buffer->data;
+        ECSRemoveCommand *cmds = (ECSRemoveCommand*)ecs->removebuffer->data;
         for (size_t i = 0; i < len; i++) {
             ECSRemoveCommand cmd = cmds[i];
             if (cmd.component_id && cmd.entity.index) _remove_component_(ecs, cmd.entity, cmd.component_id);
             else if (cmd.entity.index) _remove_entity_(ecs, cmd.entity);
         }
     }
-    ecs->remove_buffer->len = 0;
+    ecs->removebuffer->len = 0;
 }
 
 

@@ -42,5 +42,5 @@ bool core_destroy(void) {
 
 // Получить версию ядра:
 const char* core_version(void) {
-    return "v1.0.1";
+    return "v1.1.0";
 }
