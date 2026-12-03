@@ -20,8 +20,12 @@ typedef struct Engine Engine;  // Движок.
 // Движок:
 struct Engine {
     bool running;             // Флаг работы главного цикла.
+    uint64_t timer_freq;      // Частота таймера.
+    uint64_t start_time;      // Время с момента старта движка.
+    uint32_t target_fps;      // Установленный целевой фпс.
     Array *window_pool;       // Пул окон.
     mtx_t window_pool_mutex;  // Мьютекс для работы с пулом окон.
+    ECS *ecs;                 // Главная структура мира.
 };
 
 
@@ -46,3 +50,6 @@ Window* Engine_get_window(size_t index);
 
 // Получить окно по его айди:
 Window* Engine_get_window_by_id(uint32_t id);
+
+// Получить время со старта движка в секундах:
+double Engine_get_time(void);

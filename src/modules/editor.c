@@ -14,22 +14,9 @@ MODULE_REGISTRY(999);  // У редактора наивысший приори�
 
 
 static uint32_t win_id = 0;
-static ECS *ecs;
-
-static ECSComponentID VELOCITY_ID = 0;
-static ECSComponentID POSITION_ID = 0;
 
 
-typedef struct Velocity {
-    float x, y, z;
-} Velocity;
-
-
-typedef struct Position {
-    float x, y, z;
-} Position;
-
-
+/*
 void MovementSystem(ECS *ecs) {
     ECSComponentsPool *vel_pool = ECS_pool_get(ecs, VELOCITY_ID);
     ECSComponentsPool *pos_pool = ECS_pool_get(ecs, POSITION_ID);
@@ -45,12 +32,13 @@ void MovementSystem(ECS *ecs) {
         if (pos) {
             pos->x += vels[i].x;
             pos->y += vels[i].y;
-            log_msg("x: %g, y: %g\n", pos->x, pos->y);
+            log_msg("x: %.2f, y: %.2f\n", pos->x, pos->y);
         }
     }
 }
+*/
 
-// Вызывается один раз при запуске движка:
+// Вызывается при старте движка:
 static void start(void) {
     log_msg("EDITOR start func!\n");
     Window *window = Engine_create_window();
@@ -59,32 +47,27 @@ static void start(void) {
     win_id = window->vars.id;
     Window_set_title(window, "Lukar Engine | Editor");
     Window_set_visible(window, true);
-
-    ecs = ECS_create();
-    VELOCITY_ID = ECS_component_register(ecs, sizeof(Velocity));
-    POSITION_ID = ECS_component_register(ecs, sizeof(Position));
-    ECS_system_register(ecs, MovementSystem);
-    ECSEntity entity = ECS_entity_create(ecs);
-    ECS_component_add(ecs, entity, VELOCITY_ID, &(Velocity){10.0f, 12.0f, 32.0f});
-    ECS_component_add(ecs, entity, POSITION_ID, &(Position){10.0f, 12.0f, 32.0f});
 }
 
 
-// Вызывается в цикле:
+// Вызывается в главном цикле:
 static void update(void) {
     // log_msg("EDITOR update func!\n");
     Window *window = Engine_get_window_by_id(win_id);
     if (window) {
         if (Input_get_key_down(window)[K_f]) Window_set_fullscreen(window, !Window_get_fullscreen(window));
         if (Input_get_key_down(window)[K_c]) Window_close(window);
-        //
-        ECS_update(ecs);
     }
+}
+
+
+// Вызывается в главном цикле с фиксированным шагом обновления:
+static void fixed_update(void) {
+    //
 }
 
 
 // Вызывается при закрытии движка:
 static void destroy(void) {
     log_msg("EDITOR destroy func!\n");
-    ECS_destroy(&ecs);
 }

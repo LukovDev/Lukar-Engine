@@ -90,6 +90,7 @@ ECS* ECS_create(void) {
     // Заполняем поля:
     ecs->pools = Array_create(sizeof(ECSComponentsPool), ARRAY_DEFAULT_CAPACITY);
     ecs->systems = Array_create(sizeof(ECSSystemFn), ARRAY_DEFAULT_CAPACITY);
+    ecs->fixed_systems = Array_create(sizeof(ECSSystemFn), ARRAY_DEFAULT_CAPACITY);
     ecs->entity_pool = Array_create(sizeof(ECSEntity), _INIT_ARRAY_SIZE_);
     ecs->removebuffer = Array_create(sizeof(ECSRemoveCommand), _INIT_ARRAY_SIZE_);
     ecs->versions = Array_create(sizeof(uint32_t), _INIT_ARRAY_SIZE_);
@@ -117,6 +118,7 @@ void ECS_destroy(ECS **ecs) {
     }
     Array_destroy(&(*ecs)->pools);
     Array_destroy(&(*ecs)->systems);
+    Array_destroy(&(*ecs)->fixed_systems);
     Array_destroy(&(*ecs)->entity_pool);
     Array_destroy(&(*ecs)->removebuffer);
     Array_destroy(&(*ecs)->versions);
@@ -165,7 +167,7 @@ bool ECS_entity_is_alive(ECS *ecs, ECSEntity entity) {
 
 
 // Зарегистрировать компонент (вернёт айди пула компонента. Уникальная бирка для определения компонента):
-ECSComponentID ECS_component_register(ECS *ecs, size_t size) {
+ECSComponentID ECS_register_component(ECS *ecs, size_t size) {
     if (!ecs || !size) return 0;
 
     ECSComponentsPool pool = {0};
@@ -186,6 +188,20 @@ ECSComponentID ECS_component_register(ECS *ecs, size_t size) {
     ECSComponentID component_id = (ECSComponentID)Array_len(ecs->pools);
     Array_push(ecs->pools, &pool);
     return component_id;
+}
+
+
+// Зарегистрировать систему:
+void ECS_register_system(ECS *ecs, void (*system)(ECS *ecs)) {
+    if (!ecs || !system) return;
+    Array_push(ecs->systems, &system);
+}
+
+
+// Зарегистрировать систему с фиксированным шагом обновления:
+void ECS_register_fixed_system(ECS *ecs, void (*system)(ECS *ecs)) {
+    if (!ecs || !system) return;
+    Array_push(ecs->fixed_systems, &system);
 }
 
 
@@ -264,13 +280,6 @@ void ECS_component_remove(ECS *ecs, ECSEntity entity, ECSComponentID component_i
 }
 
 
-// Зарегистрировать систему:
-void ECS_system_register(ECS *ecs, void (*system)(ECS *ecs)) {
-    if (!ecs || !system) return;
-    Array_push(ecs->systems, &system);
-}
-
-
 // Выполнить очистку элементов в буфере команд на уничтожение:
 void ECS_flush_removebuffer(ECS *ecs) {
     if (!ecs) return;
@@ -293,6 +302,22 @@ void ECS_update(ECS *ecs) {
 
     size_t len = Array_len(ecs->systems);
     ECSSystemFn *systems = (ECSSystemFn*)ecs->systems->data;
+    for (size_t i = 0; i < len; i++) {
+        ECSSystemFn sys = systems[i];
+        if (sys) sys(ecs);
+    }
+
+    // Обрабатываем буфер удаления:
+    ECS_flush_removebuffer(ecs);
+}
+
+
+// Обновить системы с фиксированным шагом:
+void ECS_fixed_update(ECS *ecs) {
+    if (!ecs) return;
+
+    size_t len = Array_len(ecs->fixed_systems);
+    ECSSystemFn *systems = (ECSSystemFn*)ecs->fixed_systems->data;
     for (size_t i = 0; i < len; i++) {
         ECSSystemFn sys = systems[i];
         if (sys) sys(ecs);

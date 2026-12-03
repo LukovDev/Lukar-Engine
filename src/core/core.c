@@ -9,13 +9,13 @@
 
 
 // Локальные переменные:
-static bool init = false;
+static bool _init_ = false;
 
 
 // Инициализация ядра:
 bool core_init(void) {
-    if (init) return false;
-    init = true;
+    if (_init_) return false;
+    _init_ = true;
     Info_get_cpu();  // Вызываем 1 раз чтобы кэшировать данные.
     Time_init();     // Время инициализируем первым, потому что остальные модули могут использовать его.
     Logger_init();
@@ -34,7 +34,7 @@ bool core_init(void) {
 
 // Уничтожение ядра:
 bool core_destroy(void) {
-    if (!init) return false;
+    if (!_init_) return false;
     JobSystem_destroy();  // Уничтожение работы с задачами (потоками).
     return true;
 }
@@ -42,5 +42,5 @@ bool core_destroy(void) {
 
 // Получить версию ядра:
 const char* core_version(void) {
-    return "v1.1.0";
+    return "v1.1.1";
 }

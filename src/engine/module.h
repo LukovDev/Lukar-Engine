@@ -15,10 +15,11 @@ typedef struct Module Module;  // Модуль.
 
 // Модуль:
 struct Module {
-    void (*start)(void);    // Вызывается при старте движка.
-    void (*update)(void);   // Вызывается в главном цикле.
-    void (*destroy)(void);  // Вызывается при закрытии движка.
-    size_t priority;        // Приоритет модуля. Выше = важнее. Вызывается перед менее приоритетными модулями.
+    void (*start)(void);         // Вызывается при старте движка.
+    void (*update)(void);        // Вызывается в главном цикле.
+    void (*fixed_update)(void);  // Вызывается в главном цикле с фиксированным шагом обновления.
+    void (*destroy)(void);       // Вызывается при закрытии движка.
+    size_t priority;             // Приоритет модуля. Выше = важнее. Вызывается перед менее приоритетными модулями.
 };
 
 
@@ -37,6 +38,9 @@ void Module_start(void);
 
 // Вызвать update() у всех модулей:
 void Module_update(void);
+
+// Вызвать fixed_update() у всех модулей:
+void Module_fixed_update(void);
 
 // Вызвать destroy() у всех модулей (в обратном порядке) и очистить массив:
 void Module_destroy(void);
@@ -57,5 +61,6 @@ void Module_destroy(void);
 #define MODULE_REGISTRY(prio) \
     static void start(void); \
     static void update(void); \
+    static void fixed_update(void); \
     static void destroy(void); \
-    MODULE_REG({ start, update, destroy, prio })
+    MODULE_REG({ start, update, fixed_update, destroy, prio })

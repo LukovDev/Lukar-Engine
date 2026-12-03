@@ -6,7 +6,9 @@
 // Подключаем:
 #include <core/core.h>
 #include <graphics/graphics.h>
+#include "ecs.h"
 #include "module.h"
+#include "node.h"
 #include "engine.h"
 
 
@@ -24,8 +26,13 @@ static void _handle_init_(void) {
 
     // Инициализируем структуру движка:
     g_Engine.running = true;
+    g_Engine.timer_freq = Timer_get_freq();
+    g_Engine.target_fps = 60;
     g_Engine.window_pool = Array_create(sizeof(Window*), 256);
     mtx_init(&g_Engine.window_pool_mutex, mtx_plain);
+    g_Engine.ecs = ECS_create();
+
+    g_Engine.start_time = Timer_get_ticks();
     _engine_init_ = true;
     Module_sort();  // Сортируем модули по приоритету.
 }
@@ -45,6 +52,7 @@ static void _handle_exit_(void) {
     // Освобождаем память:
     Array_destroy(&g_Engine.window_pool);
     mtx_destroy(&g_Engine.window_pool_mutex);
+    ECS_destroy(&g_Engine.ecs);
 
     // Обнуляем структуру движка:
     g_Engine = (Engine){};
@@ -102,16 +110,43 @@ static void _mainloop_(void) {
     // Запускаем модули:
     Module_start();
 
+    const double FIXED_DT = 1.0 / 60.0;
+    double dtime = FIXED_DT;
+    double accumulator = 0.0;
+
     // Главный цикл:
     while (g_Engine.running) {
+        uint64_t frame_start = Timer_get_ticks();
+
+        if (dtime > 0.25) dtime = 0.25;  // Защита от скачков.
+        accumulator += dtime;
+
         // Обрабатываем события:
         _handle_events_();
 
-        // Обрабатываем модули:
+        // Фиксированное обновление:
+        while (accumulator >= FIXED_DT) {
+            Module_fixed_update();
+            ECS_fixed_update(g_Engine.ecs);
+            accumulator -= FIXED_DT;
+        }
+
+        // Кадровое обновление:
         Module_update();
+        ECS_update(g_Engine.ecs);
 
         // Задержка цикла:
-        Time_delay(1.0 / 10.0);
+        if (g_Engine.target_fps > 0) {
+            double target = 1.0 / (double)g_Engine.target_fps;
+            double elapsed;  // Сколько прошло времени с начала кадра в секундах.
+            do {
+                elapsed = Timer_time(frame_start, g_Engine.timer_freq);
+                if (target - elapsed > 0.002) {  // По 2 мс ожидание:
+                    Timer_delay_ns(1'000'000);  // Задержка 1 мс + затраты на тайминги ос примерно >1 мс.
+                }
+            } while (elapsed < target);  // Цикл ожидания тайминга до нужного времени.
+        }
+        dtime = Timer_time(frame_start, g_Engine.timer_freq);
     }
 
     // Уничтожаем модули:
@@ -187,4 +222,10 @@ Window* Engine_get_window_by_id(uint32_t id) {
     }
     mtx_unlock(&g_Engine.window_pool_mutex);
     return nullptr;
+}
+
+
+// Получить время со старта движка в секундах:
+double Engine_get_time(void) {
+    return Timer_time(g_Engine.start_time, g_Engine.timer_freq);
 }

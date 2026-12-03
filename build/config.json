@@ -5,6 +5,7 @@
         "src/core/",
         "src/engine/",
         "src/graphics/",
+        "src/modules/",
         "src/main/"
     ],
     "build-dir":     "build/",

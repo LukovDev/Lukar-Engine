@@ -27,11 +27,6 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char *argv[]) {
     log_msg("[I] Total RAM: %zu MB\n", mem_info.total / 1024 / 1024);
     log_msg("[I] Free RAM: %zu MB\n", mem_info.free / 1024 / 1024);
     log_msg("[I] Used RAM: %zu MB\n", mem_info.used / 1024 / 1024);
-    log_msg(
-        "[I] MM [Used: %g kb | Real: %zu b | Abs: %zu b | Count: %zu]\n",
-        mm_get_used_size_kb(), mm_get_used_size(),
-        mm_get_absolute_used_size(), mm_get_allocated_blocks()
-    );
 
     // Запускаем движок:
     Engine_run();

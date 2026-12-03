@@ -29,6 +29,7 @@ typedef struct ECSRemoveCommand ECSRemoveCommand;    // Структура да�
 struct ECS {
     Array *pools;           // Массив пулов компонентов. Определяется по айди типа компонента.
     Array *systems;         // Массив указателей на системы.
+    Array *fixed_systems;   // Массив указателей на системы с фиксированным шагом выполнения.
     Array *entity_pool;     // Пул удалённых сущностей, которые надо переиспользовать.
     Array *removebuffer;    // Буфер удаления сущностей и компонентов. Отложенное удаление.
     Array *versions;        // Актуальные версии сущностей по их index (для защиты от Double Destroy).
@@ -88,7 +89,13 @@ void ECS_entity_destroy(ECS *ecs, ECSEntity entity);
 bool ECS_entity_is_alive(ECS *ecs, ECSEntity entity);
 
 // Зарегистрировать компонент (вернёт айди пула компонента. Уникальная бирка для определения компонента):
-ECSComponentID ECS_component_register(ECS *ecs, size_t size);
+ECSComponentID ECS_register_component(ECS *ecs, size_t size);
+
+// Зарегистрировать систему:
+void ECS_register_system(ECS *ecs, void (*system)(ECS *ecs));
+
+// Зарегистрировать систему с фиксированным шагом обновления:
+void ECS_register_fixed_system(ECS *ecs, void (*system)(ECS *ecs));
 
 // Получить пул компонентов:
 ECSComponentsPool* ECS_pool_get(ECS *ecs, ECSComponentID component_id);
@@ -105,11 +112,11 @@ bool ECS_component_has(ECS *ecs, ECSEntity entity, ECSComponentID component_id);
 // Удалить компонент у сущности:
 void ECS_component_remove(ECS *ecs, ECSEntity entity, ECSComponentID component_id);
 
-// Зарегистрировать систему:
-void ECS_system_register(ECS *ecs, void (*system)(ECS *ecs));
-
 // Выполнить очистку элементов в буфере команд на уничтожение:
 void ECS_flush_removebuffer(ECS *ecs);
 
 // Обновить системы:
 void ECS_update(ECS *ecs);
+
+// Обновить системы с фиксированным шагом:
+void ECS_fixed_update(ECS *ecs);

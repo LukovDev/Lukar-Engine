@@ -8,16 +8,17 @@
 // Подключаем:
 #include <core/core.h>
 #include <SDL3/SDL.h>
+#include "timer.h"
 #include "graphics.h"
 
 
 // Локальные переменные:
-static bool init = false;
+static bool _init_ = false;
 
 
 // Инициализация модуля графики:
 bool graphics_init(void) {
-    if (init) return false;
+    if (_init_) return false;
 
     // Инициализация SDL:
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
@@ -30,15 +31,19 @@ bool graphics_init(void) {
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
     }
 
-    init = true;
+    // Инициализируем таймер:
+    Timer_init();
+
+    _init_ = true;
     return true;
 }
 
 
 // Уничтожение модуля графики:
 bool graphics_destroy(void) {
-    if (!init) return false;
+    if (!_init_) return false;
+    Timer_destroy();
     SDL_Quit();
-    init = false;
+    _init_ = false;
     return true;
 }

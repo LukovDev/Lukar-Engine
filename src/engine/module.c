@@ -1,5 +1,5 @@
 //
-// module.h - Модуль, способствующий регистрации пользовательских модулей в движок.
+// module.c - Модуль, способствующий регистрации пользовательских модулей в движок.
 //
 
 
@@ -18,8 +18,8 @@ static bool _module_registry_init_ = false;
 
 // Компаратор для qsort: сортировка по убыванию priority (от высокого к низкому):
 static int _compare_modules_desc(const void *a, const void *b) {
-    const Module *mod_a = (const Module *)a;
-    const Module *mod_b = (const Module *)b;
+    const Module *mod_a = (const Module*)a;
+    const Module *mod_b = (const Module*)b;
 
     if (mod_a->priority > mod_b->priority) return -1;
     if (mod_a->priority < mod_b->priority) return 1;
@@ -49,7 +49,7 @@ void Module_sort(void) {
     Module *temp = mm_alloc(count * sizeof(Module));
 
     for (size_t i = 0; i < count; i++) {
-        Module *m = (Module *)Array_get(g_ModuleArray, i);
+        Module *m = (Module*)Array_get(g_ModuleArray, i);
         temp[i] = *m;
     }
 
@@ -72,7 +72,7 @@ void Module_start(void) {
     if (!g_ModuleArray) return;
     size_t len = Array_len(g_ModuleArray);
     for (size_t i = 0; i < len; i++) {
-        Module *m = (Module *)Array_get(g_ModuleArray, i);
+        Module *m = (Module*)Array_get(g_ModuleArray, i);
         if (m && m->start) m->start();
     }
 }
@@ -83,8 +83,19 @@ void Module_update(void) {
     if (!g_ModuleArray) return;
     size_t len = Array_len(g_ModuleArray);
     for (size_t i = 0; i < len; i++) {
-        Module *m = (Module *)Array_get(g_ModuleArray, i);
+        Module *m = (Module*)Array_get(g_ModuleArray, i);
         if (m && m->update) m->update();
+    }
+}
+
+
+// Вызвать fixed_update() у всех модулей:
+void Module_fixed_update(void) {
+    if (!g_ModuleArray) return;
+    size_t len = Array_len(g_ModuleArray);
+    for (size_t i = 0; i < len; i++) {
+        Module *m = (Module*)Array_get(g_ModuleArray, i);
+        if (m && m->fixed_update) m->fixed_update();
     }
 }
 
@@ -93,7 +104,7 @@ void Module_update(void) {
 void Module_destroy(void) {
     if (g_ModuleArray) {
         for (size_t i = Array_len(g_ModuleArray); i > 0; i--) {
-            Module *m = (Module *)Array_get(g_ModuleArray, i - 1);
+            Module *m = (Module*)Array_get(g_ModuleArray, i - 1);
             if (m && m->destroy) m->destroy();
         }
         Array_destroy(&g_ModuleArray);
