@@ -4,7 +4,6 @@
     "source-dirs":   [
         "src/core/",
         "src/engine/",
-        "src/graphics/",
         "src/modules/",
         "src/main/"
     ],

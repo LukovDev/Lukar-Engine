@@ -5,7 +5,6 @@
 
 // Подключаем:
 #include <core/core.h>
-#include <graphics/graphics.h>
 #include <engine/engine.h>
 
 
@@ -38,7 +37,7 @@ void MovementSystem(ECS *ecs) {
 }
 */
 
-// Вызывается при старте движка:
+// Вызывается перед главным циклом:
 static void start(void) {
     log_msg("EDITOR start func!\n");
     Window *window = Engine_create_window();
@@ -47,6 +46,12 @@ static void start(void) {
     win_id = window->vars.id;
     Window_set_title(window, "Lukar Engine | Editor");
     Window_set_visible(window, true);
+}
+
+
+// Вызывается в главном цикле с фиксированным шагом обновления:
+static void fixed_update(void) {
+    //
 }
 
 
@@ -61,13 +66,7 @@ static void update(void) {
 }
 
 
-// Вызывается в главном цикле с фиксированным шагом обновления:
-static void fixed_update(void) {
-    //
-}
-
-
-// Вызывается при закрытии движка:
+// Вызывается после главного цикла:
 static void destroy(void) {
     log_msg("EDITOR destroy func!\n");
 }

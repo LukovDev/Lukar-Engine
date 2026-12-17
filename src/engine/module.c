@@ -78,17 +78,6 @@ void Module_start(void) {
 }
 
 
-// Вызвать update() у всех модулей:
-void Module_update(void) {
-    if (!g_ModuleArray) return;
-    size_t len = Array_len(g_ModuleArray);
-    for (size_t i = 0; i < len; i++) {
-        Module *m = (Module*)Array_get(g_ModuleArray, i);
-        if (m && m->update) m->update();
-    }
-}
-
-
 // Вызвать fixed_update() у всех модулей:
 void Module_fixed_update(void) {
     if (!g_ModuleArray) return;
@@ -96,6 +85,17 @@ void Module_fixed_update(void) {
     for (size_t i = 0; i < len; i++) {
         Module *m = (Module*)Array_get(g_ModuleArray, i);
         if (m && m->fixed_update) m->fixed_update();
+    }
+}
+
+
+// Вызвать update() у всех модулей:
+void Module_update(void) {
+    if (!g_ModuleArray) return;
+    size_t len = Array_len(g_ModuleArray);
+    for (size_t i = 0; i < len; i++) {
+        Module *m = (Module*)Array_get(g_ModuleArray, i);
+        if (m && m->update) m->update();
     }
 }
 

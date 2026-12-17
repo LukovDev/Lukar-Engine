@@ -5,7 +5,6 @@
 
 // Подключаем:
 #include <core/core.h>
-#include <graphics/graphics.h>
 #include <engine/engine.h>
 
 
@@ -13,7 +12,6 @@
 int main([[maybe_unused]] int argc, [[maybe_unused]] char *argv[]) {
     // Инициализируем модули:
     core_init();
-    graphics_init();
     Logger_enable();
 
     // Выводим системную информацию:
@@ -28,11 +26,10 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char *argv[]) {
     log_msg("[I] Free RAM: %zu MB\n", mem_info.free / 1024 / 1024);
     log_msg("[I] Used RAM: %zu MB\n", mem_info.used / 1024 / 1024);
 
-    // Запускаем движок:
-    Engine_run();
+    // Передаём управление движку:
+    Engine_entry();
 
-    // Освобождаем модули:
-    graphics_destroy();
+    // Освобождаем ресурсы модулей:
     core_destroy();
 
     // Выводим логи:

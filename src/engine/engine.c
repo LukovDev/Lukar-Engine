@@ -5,7 +5,7 @@
 
 // Подключаем:
 #include <core/core.h>
-#include <graphics/graphics.h>
+#include "graphics/graphics.h"
 #include "ecs.h"
 #include "module.h"
 #include "node.h"
@@ -17,7 +17,7 @@ Engine g_Engine = {};
 
 
 // Локальные переменные:
-static bool _engine_init_ = false;
+static bool _engine_init_ = false;  // Флаг состояния инициализации движка.
 
 
 // Обработать инициализацию:
@@ -26,13 +26,16 @@ static void _handle_init_(void) {
 
     // Инициализируем структуру движка:
     g_Engine.running = true;
-    g_Engine.timer_freq = Timer_get_freq();
+    g_Engine.start_ticks = 0;
     g_Engine.target_fps = 60;
+    g_Engine.dtime = 0.0;
     g_Engine.window_pool = Array_create(sizeof(Window*), 256);
     mtx_init(&g_Engine.window_pool_mutex, mtx_plain);
     g_Engine.ecs = ECS_create();
 
-    g_Engine.start_time = Timer_get_ticks();
+    // Инициализируем сабмодули (после движка, ибо сабмодули могут использовать поля движка):
+    graphics_init();
+
     _engine_init_ = true;
     Module_sort();  // Сортируем модули по приоритету.
 }
@@ -48,6 +51,9 @@ static void _handle_exit_(void) {
         Window *window = Engine_get_window(i);
         Window_destroy(&window);
     }
+
+    // Освобождаем сабмодули (перед движком, ибо сабмодули могут использовать поля движка):
+    graphics_destroy();
 
     // Освобождаем память:
     Array_destroy(&g_Engine.window_pool);
@@ -107,19 +113,22 @@ static void _handle_events_(void) {
 static void _mainloop_(void) {
     if (!_engine_init_) return;
 
+    // Сохраняем начало от старта движка в тиках:
+    g_Engine.start_ticks = Timer_get_ticks();
+
     // Запускаем модули:
     Module_start();
 
     const double FIXED_DT = 1.0 / 60.0;
-    double dtime = FIXED_DT;
+    g_Engine.dtime = FIXED_DT;
     double accumulator = 0.0;
 
     // Главный цикл:
     while (g_Engine.running) {
         uint64_t frame_start = Timer_get_ticks();
 
-        if (dtime > 0.25) dtime = 0.25;  // Защита от скачков.
-        accumulator += dtime;
+        if (g_Engine.dtime > 0.25) g_Engine.dtime = 0.25;  // Защита от скачков.
+        accumulator += g_Engine.dtime;
 
         // Обрабатываем события:
         _handle_events_();
@@ -131,22 +140,22 @@ static void _mainloop_(void) {
             accumulator -= FIXED_DT;
         }
 
-        // Кадровое обновление:
+        // Обычное обновление:
         Module_update();
         ECS_update(g_Engine.ecs);
 
-        // Задержка цикла:
+        // Задержка главного цикла:
         if (g_Engine.target_fps > 0) {
             double target = 1.0 / (double)g_Engine.target_fps;
             double elapsed;  // Сколько прошло времени с начала кадра в секундах.
             do {
-                elapsed = Timer_time(frame_start, g_Engine.timer_freq);
+                elapsed = Timer_time(frame_start);
                 if (target - elapsed > 0.002) {  // По 2 мс ожидание:
                     Timer_delay_ns(1'000'000);  // Задержка 1 мс + затраты на тайминги ос примерно >1 мс.
                 }
             } while (elapsed < target);  // Цикл ожидания тайминга до нужного времени.
         }
-        dtime = Timer_time(frame_start, g_Engine.timer_freq);
+        g_Engine.dtime = Timer_time(frame_start);
     }
 
     // Уничтожаем модули:
@@ -154,8 +163,8 @@ static void _mainloop_(void) {
 }
 
 
-// Запустить движок:
-void Engine_run(void) {
+// Точка входа в движок:
+void Engine_entry(void) {
     _handle_init_();  // Инициализируем движок.
     _mainloop_();     // Запускаем главный цикл.
     _handle_exit_();  // Освобождаем ресурсы движка.
@@ -166,6 +175,27 @@ void Engine_run(void) {
 void Engine_exit(void) {
     if (!_engine_init_) return;
     g_Engine.running = false;
+}
+
+
+// Получить время со старта движка в секундах:
+double Engine_get_time(void) {
+    if (!_engine_init_) return 0.0;
+    return Timer_time(g_Engine.start_ticks);
+}
+
+
+// Получить время со старта движка в миллисекундах:
+double Engine_get_time_ms(void) {
+    if (!_engine_init_) return 0.0;
+    return Timer_time_ms(g_Engine.start_ticks);
+}
+
+
+// Получить время со старта движка в наносекундах:
+double Engine_get_time_ns(void) {
+    if (!_engine_init_) return 0.0;
+    return Timer_time_ns(g_Engine.start_ticks);
 }
 
 
@@ -199,7 +229,7 @@ void Engine_destroy_window(uint32_t id) {
 }
 
 
-// Получить окно по индексу в пулле:
+// Получить окно по индексу в пуле:
 Window* Engine_get_window(size_t index) {
     if (!_engine_init_ || !g_Engine.window_pool) return nullptr;
     return (Window*)Array_get_ptr(g_Engine.window_pool, index);
@@ -222,10 +252,4 @@ Window* Engine_get_window_by_id(uint32_t id) {
     }
     mtx_unlock(&g_Engine.window_pool_mutex);
     return nullptr;
-}
-
-
-// Получить время со старта движка в секундах:
-double Engine_get_time(void) {
-    return Timer_time(g_Engine.start_time, g_Engine.timer_freq);
 }
