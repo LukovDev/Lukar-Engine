@@ -34,8 +34,9 @@ elif [ "$OS" = "Linux" ]; then
     sudo apt-get install -y build-essential gcc g++ git cmake ninja-build pkg-config python3 \
         libasound2-dev libpulse-dev libaudio-dev libjack-dev libsndio-dev \
         libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
-        libxss-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev \
-        libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev
+        libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev \
+        libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev \
+        libudev-dev libpipewire-0.3-dev libdecor-0-dev
 
     if ! pkg-config --exists sdl3; then
         echo "Building and installing SDL3 from source..."
