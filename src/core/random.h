@@ -13,7 +13,7 @@
 void random_init(uint64_t init_state);
 
 // Получить случайное число в диапазоне uint32_t:
-uint32_t random(void);
+uint32_t random_u32(void);
 
 // Получить случайное число в диапазоне от 0 до 1:
 float randomf(void);

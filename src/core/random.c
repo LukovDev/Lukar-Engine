@@ -23,7 +23,7 @@ void random_init(uint64_t init_state) {
 
 
 // Получить случайное число в диапазоне uint32_t:
-uint32_t random(void) {
+uint32_t random_u32(void) {
     uint64_t old_state = pcg_state;
     pcg_state = old_state * 6364136223846793005ULL + pcg_inc;
     uint32_t xorshifted = ((old_state >> 18u) ^ old_state) >> 27u;
@@ -34,7 +34,7 @@ uint32_t random(void) {
 
 // Получить случайное число в диапазоне от 0 до 1:
 float randomf(void) {
-    uint32_t x = random();
+    uint32_t x = random_u32();
     union { uint32_t u; float f; } pun = { .u = (x >> 9) | 0x3f800000u };
     return pun.f - 1.0f;
 }
@@ -48,7 +48,7 @@ int32_t random_range(int32_t min, int32_t max) {
         max = temp;
     }
     uint32_t range = (uint32_t)(max - min) + 1U;
-    return min + (int32_t)(random() % range);
+    return min + (int32_t)(random_u32() % range);
 }
 
 // Получить случайное вещественное число в диапазоне от min до max:
