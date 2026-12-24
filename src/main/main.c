@@ -11,13 +11,13 @@
 // Точка входа в программу:
 int main([[maybe_unused]] int argc, [[maybe_unused]] char *argv[]) {
     // Инициализируем модули:
-    core_init();
+    CoreLib_init();
     Logger_enable();
 
     // Выводим системную информацию:
     CpuInfo cpu_info = Info_get_cpu();
     MemInfo mem_info = Info_get_mem();
-    log_msg("[I] core version: %s\n", core_version());
+    log_msg("[I] core version: %s\n", CoreLib_version());
     log_msg("[I] CWD: \"%s\"\n", Files_get_cwd(nullptr, 0));
     log_msg("[I] CPU Model: \"%s\"\n", cpu_info.model);
     log_msg("[I] CPU Arch: \"%s\"\n", Info_get_cpu_arch_name(cpu_info.arch));
@@ -30,7 +30,7 @@ int main([[maybe_unused]] int argc, [[maybe_unused]] char *argv[]) {
     Engine_entry();
 
     // Освобождаем ресурсы модулей:
-    core_destroy();
+    CoreLib_destroy();
 
     // Выводим логи:
     log_msg(

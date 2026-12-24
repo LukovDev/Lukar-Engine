@@ -13,7 +13,7 @@ static bool _init_ = false;
 
 
 // Инициализация ядра:
-bool core_init(void) {
+bool CoreLib_init(void) {
     if (_init_) return false;
     _init_ = true;
     Info_get_cpu();  // Вызываем 1 раз чтобы кэшировать данные.
@@ -22,7 +22,7 @@ bool core_init(void) {
     JobSystem_init();
 
     // Инициализация генератора случайных чисел:
-    random_init((uint32_t)(Time_now(nullptr)));
+    Random_init((uint32_t)(Time_now(nullptr)));
 
     // Настраиваем пути для OS X:
     #ifdef __APPLE__
@@ -33,7 +33,7 @@ bool core_init(void) {
 
 
 // Уничтожение ядра:
-bool core_destroy(void) {
+bool CoreLib_destroy(void) {
     if (!_init_) return false;
     JobSystem_destroy();  // Уничтожение работы с задачами (потоками).
     return true;
@@ -41,6 +41,6 @@ bool core_destroy(void) {
 
 
 // Получить версию ядра:
-const char* core_version(void) {
-    return "v1.1.1";
+const char* CoreLib_version(void) {
+    return "v1.1.2";
 }

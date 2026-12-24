@@ -8,7 +8,6 @@
 // Подключаем:
 #include <core/core.h>
 #include <SDL3/SDL.h>
-#include "timer.h"
 #include "graphics.h"
 
 
@@ -31,9 +30,6 @@ bool graphics_init(void) {
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
     }
 
-    // Инициализируем таймер:
-    Timer_init();
-
     _init_ = true;
     return true;
 }
@@ -42,7 +38,6 @@ bool graphics_init(void) {
 // Уничтожение модуля графики:
 bool graphics_destroy(void) {
     if (!_init_) return false;
-    Timer_destroy();
     SDL_Quit();
     _init_ = false;
     return true;

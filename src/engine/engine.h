@@ -20,7 +20,7 @@ typedef struct Engine Engine;  // Движок.
 // Движок:
 struct Engine {
     bool running;             // Флаг работы главного цикла.
-    uint64_t start_ticks;     // Время с момента старта движка (в тиках).
+    uint64_t start_time;      // Время с момента старта движка (в нс).
     uint32_t target_fps;      // Установленный целевой фпс.
     double dtime;             // Дельта времени главного цикла.
     Array *window_pool;       // Пул окон.

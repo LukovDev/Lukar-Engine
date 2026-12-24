@@ -10,7 +10,6 @@
 
 // Подключаем:
 #include "input.h"
-#include "timer.h"
 #include "window.h"
 
 

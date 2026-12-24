@@ -26,7 +26,7 @@ static void _handle_init_(void) {
 
     // Инициализируем структуру движка:
     g_Engine.running = true;
-    g_Engine.start_ticks = 0;
+    g_Engine.start_time = 0;
     g_Engine.target_fps = 60;
     g_Engine.dtime = 0.0;
     g_Engine.window_pool = Array_create(sizeof(Window*), 256);
@@ -114,7 +114,7 @@ static void _mainloop_(void) {
     if (!_engine_init_) return;
 
     // Сохраняем начало от старта движка в тиках:
-    g_Engine.start_ticks = Timer_get_ticks();
+    g_Engine.start_time = Time_ticks();
 
     // Запускаем модули:
     Module_start();
@@ -125,7 +125,7 @@ static void _mainloop_(void) {
 
     // Главный цикл:
     while (g_Engine.running) {
-        uint64_t frame_start = Timer_get_ticks();
+        uint64_t frame_start = Time_ticks();
 
         if (g_Engine.dtime > 0.25) g_Engine.dtime = 0.25;  // Защита от скачков.
         accumulator += g_Engine.dtime;
@@ -149,13 +149,15 @@ static void _mainloop_(void) {
             double target = 1.0 / (double)g_Engine.target_fps;
             double elapsed;  // Сколько прошло времени с начала кадра в секундах.
             do {
-                elapsed = Timer_time(frame_start);
+                elapsed = Time_time(frame_start);
                 if (target - elapsed > 0.002) {  // По 2 мс ожидание:
-                    Timer_delay_ns(1'000'000);  // Задержка 1 мс + затраты на тайминги ос примерно >1 мс.
+                    Time_sleep_ns(1'000'000);  // Задержка 1 мс + затраты на тайминги ос примерно >1 мс.
+                } else {
+                    Time_cpu_pause();
                 }
             } while (elapsed < target);  // Цикл ожидания тайминга до нужного времени.
         }
-        g_Engine.dtime = Timer_time(frame_start);
+        g_Engine.dtime = Time_time(frame_start);
     }
 
     // Уничтожаем модули:
@@ -181,21 +183,21 @@ void Engine_exit(void) {
 // Получить время со старта движка в секундах:
 double Engine_get_time(void) {
     if (!_engine_init_) return 0.0;
-    return Timer_time(g_Engine.start_ticks);
+    return Time_time(g_Engine.start_time);
 }
 
 
 // Получить время со старта движка в миллисекундах:
 double Engine_get_time_ms(void) {
     if (!_engine_init_) return 0.0;
-    return Timer_time_ms(g_Engine.start_ticks);
+    return Time_time_ms(g_Engine.start_time);
 }
 
 
 // Получить время со старта движка в наносекундах:
 double Engine_get_time_ns(void) {
     if (!_engine_init_) return 0.0;
-    return Timer_time_ns(g_Engine.start_ticks);
+    return Time_time_ns(g_Engine.start_time);
 }
 
 

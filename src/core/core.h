@@ -29,13 +29,13 @@ extern "C" {
 #include "time.h"
 
 // Инициализация ядра:
-bool core_init(void);
+bool CoreLib_init(void);
 
 // Уничтожение ядра:
-bool core_destroy(void);
+bool CoreLib_destroy(void);
 
 // Получить версию ядра:
-const char* core_version(void);
+const char* CoreLib_version(void);
 
 
 #ifdef __cplusplus
