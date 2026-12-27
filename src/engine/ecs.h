@@ -29,7 +29,6 @@ typedef struct ECSRemoveCommand ECSRemoveCommand;    // Структура да�
 struct ECS {
     Array *pools;           // Массив пулов компонентов. Определяется по айди типа компонента.
     Array *systems;         // Массив указателей на системы.
-    Array *fixed_systems;   // Массив указателей на системы с фиксированным шагом выполнения.
     Array *entity_pool;     // Пул удалённых сущностей, которые надо переиспользовать.
     Array *removebuffer;    // Буфер удаления сущностей и компонентов. Отложенное удаление.
     Array *versions;        // Актуальные версии сущностей по их index (для защиты от Double Destroy).
@@ -94,9 +93,6 @@ ECSComponentID ECS_register_component(ECS *ecs, size_t size);
 // Зарегистрировать систему:
 void ECS_register_system(ECS *ecs, void (*system)(ECS *ecs));
 
-// Зарегистрировать систему с фиксированным шагом обновления:
-void ECS_register_fixed_system(ECS *ecs, void (*system)(ECS *ecs));
-
 // Получить пул компонентов:
 ECSComponentsPool* ECS_pool_get(ECS *ecs, ECSComponentID component_id);
 
@@ -117,6 +113,3 @@ void ECS_flush_removebuffer(ECS *ecs);
 
 // Обновить системы:
 void ECS_update(ECS *ecs);
-
-// Обновить системы с фиксированным шагом:
-void ECS_fixed_update(ECS *ecs);

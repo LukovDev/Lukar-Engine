@@ -1,6 +1,6 @@
 # Lukar Engine
 
-![](../data/icons/logo-text.png)
+![](data/icons/logo-text.png)
 
 ### Описание:
 Игровой движок монолитной архитектуры, разрабатываемый на базе `SDL3` и языке `C23`

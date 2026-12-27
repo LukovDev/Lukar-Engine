@@ -19,12 +19,6 @@ static void start(void) {
 }
 
 
-// Вызывается в главном цикле с фиксированным шагом обновления:
-static void fixed_update(void) {
-    // Пустая функция.
-}
-
-
 // Вызывается в главном цикле:
 static void update(void) {
     // Пустая функция.

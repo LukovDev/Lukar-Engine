@@ -12,12 +12,11 @@
 #include "engine.h"
 
 
-// Глобальные переменные:
-Engine g_Engine = {};
-
-
 // Локальные переменные:
+static Engine _engine_ = {};        // Структура движка.
 static bool _engine_init_ = false;  // Флаг состояния инициализации движка.
+static Array *_window_pool_;        // Пул окон.
+static mtx_t _window_pool_mutex_;   // Мьютекс для работы с пулом окон.
 
 
 // Обработать инициализацию:
@@ -25,13 +24,15 @@ static void _handle_init_(void) {
     if (_engine_init_) return;
 
     // Инициализируем структуру движка:
-    g_Engine.running = true;
-    g_Engine.start_time = 0;
-    g_Engine.target_fps = 60;
-    g_Engine.dtime = 0.0;
-    g_Engine.window_pool = Array_create(sizeof(Window*), 256);
-    mtx_init(&g_Engine.window_pool_mutex, mtx_plain);
-    g_Engine.ecs = ECS_create();
+    _engine_.running = true;
+    _engine_.uptime = 0;  // Точка старта движка начинается в _mainloop_().
+    _engine_.ecs = ECS_create();
+    _engine_.dtime = 0.0;
+    _engine_.target_fps = 60.0;
+
+    // Пул окон:
+    _window_pool_ = Array_create(sizeof(Window*), 256);
+    mtx_init(&_window_pool_mutex_, mtx_plain);
 
     // Инициализируем сабмодули (после движка, ибо сабмодули могут использовать поля движка):
     graphics_init();
@@ -46,7 +47,7 @@ static void _handle_exit_(void) {
     if (!_engine_init_) return;
 
     // Уничтожаем все окна:
-    size_t len = Array_len(g_Engine.window_pool);
+    size_t len = Array_len(_window_pool_);
     for (size_t i = 0; i < len; i++) {
         Window *window = Engine_get_window(i);
         Window_destroy(&window);
@@ -56,27 +57,27 @@ static void _handle_exit_(void) {
     graphics_destroy();
 
     // Освобождаем память:
-    Array_destroy(&g_Engine.window_pool);
-    mtx_destroy(&g_Engine.window_pool_mutex);
-    ECS_destroy(&g_Engine.ecs);
+    ECS_destroy(&_engine_.ecs);
+    Array_destroy(&_window_pool_);
+    mtx_destroy(&_window_pool_mutex_);
 
     // Обнуляем структуру движка:
-    g_Engine = (Engine){};
+    _engine_ = (Engine){};
     _engine_init_ = false;
 }
 
 
 // Обработать события:
 static void _handle_events_(void) {
-    if (!_engine_init_ || !g_Engine.window_pool) return;
+    if (!_engine_init_ || !_window_pool_) return;
 
     // Очищаем системы ввода окон перед обработкой событий:
-    mtx_lock(&g_Engine.window_pool_mutex);
-    size_t len = Array_len(g_Engine.window_pool);
+    mtx_lock(&_window_pool_mutex_);
+    size_t len = Array_len(_window_pool_);
     for (size_t i = 0; i < len; i++) {
         Input_clear(Engine_get_window(i));  // Очищает межкадровые состояния системы ввода у окна.
     }
-    mtx_unlock(&g_Engine.window_pool_mutex);
+    mtx_unlock(&_window_pool_mutex_);
 
     // Обрабатываем события SDL:
     SDL_Event event;
@@ -87,25 +88,48 @@ static void _handle_events_(void) {
         }
 
         // Обрабатываем события для каждого из окон:
-        mtx_lock(&g_Engine.window_pool_mutex);
-        size_t len = Array_len(g_Engine.window_pool);
+        mtx_lock(&_window_pool_mutex_);
+        size_t len = Array_len(_window_pool_);
         for (size_t i = 0; i < len; i++) {
             Window_handle_event(Engine_get_window(i), &event);
         }
-        mtx_unlock(&g_Engine.window_pool_mutex);
+        mtx_unlock(&_window_pool_mutex_);
     }
 
     // Обрабатываем закрытие окон (важно обработать closing флаг!):
-    mtx_lock(&g_Engine.window_pool_mutex);
-    for (size_t i = Array_len(g_Engine.window_pool); i > 0; i--) {
+    mtx_lock(&_window_pool_mutex_);
+    for (size_t i = Array_len(_window_pool_); i > 0; i--) {
         size_t idx = i - 1;
         Window *window = Engine_get_window(idx);
         if (window && window->vars.closing) {
             Window_destroy(&window);
-            Array_remove(g_Engine.window_pool, idx, nullptr);
+            Array_remove(_window_pool_, idx, nullptr);
         }
     }
-    mtx_unlock(&g_Engine.window_pool_mutex);
+    mtx_unlock(&_window_pool_mutex_);
+}
+
+
+// Обработать задержку цикла:
+static void _handle_delay_(uint64_t frame_start) {
+    if (!_engine_init_) return;
+
+    // Если целевой фпс не равен нулю, задержка есть:
+    if (_engine_.target_fps > 0.0) {
+        double target = 1.0 / _engine_.target_fps;  // Эталонная задержка.
+        double elapsed;  // Сколько прошло времени с начала кадра в секундах.
+        do {
+            elapsed = Time_time(frame_start);
+            if (target - elapsed > 0.002) {  // По 2 мс ожидание:
+                Time_sleep_ns(1'000'000);    // Задержка 1 мс + затраты на тайминги ос примерно >1 мс.
+            } else {
+                Time_cpu_pause();  // Пустое ожидание процессора, без нагрузки на ядро.
+            }
+        } while (elapsed < target);  // Цикл ожидания тайминга до нужного времени.
+    }
+
+    // Получаем дельту времени цикла ТОЛЬКО после задержки выше:
+    _engine_.dtime = Time_time(frame_start);
 }
 
 
@@ -113,51 +137,25 @@ static void _handle_events_(void) {
 static void _mainloop_(void) {
     if (!_engine_init_) return;
 
-    // Сохраняем начало от старта движка в тиках:
-    g_Engine.start_time = Time_ticks();
+    // Сохраняем начало от старта движка в тиках (нс):
+    _engine_.uptime = Time_ticks();
 
     // Запускаем модули:
     Module_start();
 
-    const double FIXED_DT = 1.0 / 60.0;
-    g_Engine.dtime = FIXED_DT;
-    double accumulator = 0.0;
-
     // Главный цикл:
-    while (g_Engine.running) {
+    while (_engine_.running) {
         uint64_t frame_start = Time_ticks();
-
-        if (g_Engine.dtime > 0.25) g_Engine.dtime = 0.25;  // Защита от скачков.
-        accumulator += g_Engine.dtime;
 
         // Обрабатываем события:
         _handle_events_();
 
-        // Фиксированное обновление:
-        while (accumulator >= FIXED_DT) {
-            Module_fixed_update();
-            ECS_fixed_update(g_Engine.ecs);
-            accumulator -= FIXED_DT;
-        }
-
-        // Обычное обновление:
+        // Обычное обновление подсистем:
         Module_update();
-        ECS_update(g_Engine.ecs);
+        ECS_update(_engine_.ecs);
 
         // Задержка главного цикла:
-        if (g_Engine.target_fps > 0) {
-            double target = 1.0 / (double)g_Engine.target_fps;
-            double elapsed;  // Сколько прошло времени с начала кадра в секундах.
-            do {
-                elapsed = Time_time(frame_start);
-                if (target - elapsed > 0.002) {  // По 2 мс ожидание:
-                    Time_sleep_ns(1'000'000);  // Задержка 1 мс + затраты на тайминги ос примерно >1 мс.
-                } else {
-                    Time_cpu_pause();
-                }
-            } while (elapsed < target);  // Цикл ожидания тайминга до нужного времени.
-        }
-        g_Engine.dtime = Time_time(frame_start);
+        _handle_delay_(frame_start);
     }
 
     // Уничтожаем модули:
@@ -176,82 +174,131 @@ void Engine_entry(void) {
 // Закрыть движок:
 void Engine_exit(void) {
     if (!_engine_init_) return;
-    g_Engine.running = false;
+    _engine_.running = false;
 }
 
 
 // Получить время со старта движка в секундах:
 double Engine_get_time(void) {
     if (!_engine_init_) return 0.0;
-    return Time_time(g_Engine.start_time);
+    return Time_time(_engine_.uptime);
 }
 
 
 // Получить время со старта движка в миллисекундах:
 double Engine_get_time_ms(void) {
     if (!_engine_init_) return 0.0;
-    return Time_time_ms(g_Engine.start_time);
+    return Time_time_ms(_engine_.uptime);
 }
 
 
 // Получить время со старта движка в наносекундах:
 double Engine_get_time_ns(void) {
     if (!_engine_init_) return 0.0;
-    return Time_time_ns(g_Engine.start_time);
+    return Time_time_ns(_engine_.uptime);
 }
 
 
 // Создать окно (после создание необходимо его открыть через Window_open):
 Window* Engine_create_window(void) {
-    if (!_engine_init_ || !g_Engine.window_pool) return nullptr;
-    mtx_lock(&g_Engine.window_pool_mutex);
+    if (!_engine_init_ || !_window_pool_) return nullptr;
+    mtx_lock(&_window_pool_mutex_);
     Window *window = Window_create();
-    Array_push(g_Engine.window_pool, &window);
-    mtx_unlock(&g_Engine.window_pool_mutex);
+    Array_push(_window_pool_, &window);
+    mtx_unlock(&_window_pool_mutex_);
     return window;
 }
 
 
 // Уничтожить окно:
 void Engine_destroy_window(uint32_t id) {
-    if (!_engine_init_ || !g_Engine.window_pool) return;
+    if (!_engine_init_ || !_window_pool_) return;
 
     // Линейный поиск. Окон все равно будет не так много, так что не страшно:
-    mtx_lock(&g_Engine.window_pool_mutex);
-    for (size_t i = 0; i < Array_len(g_Engine.window_pool); i++) {
+    mtx_lock(&_window_pool_mutex_);
+    for (size_t i = 0; i < Array_len(_window_pool_); i++) {
         Window *window = Engine_get_window(i);
         if (!window) continue;
         if (window->vars.id == id) {
             Window_destroy(&window);
-            Array_remove(g_Engine.window_pool, i, nullptr);
+            Array_remove(_window_pool_, i, nullptr);
             break;
         }
     }
-    mtx_unlock(&g_Engine.window_pool_mutex);
+    mtx_unlock(&_window_pool_mutex_);
 }
 
 
 // Получить окно по индексу в пуле:
 Window* Engine_get_window(size_t index) {
-    if (!_engine_init_ || !g_Engine.window_pool) return nullptr;
-    return (Window*)Array_get_ptr(g_Engine.window_pool, index);
+    if (!_engine_init_ || !_window_pool_) return nullptr;
+    return (Window*)Array_get_ptr(_window_pool_, index);
 }
 
 
 // Получить окно по его айди:
 Window* Engine_get_window_by_id(uint32_t id) {
-    if (!_engine_init_ || !g_Engine.window_pool) return nullptr;
+    if (!_engine_init_ || !_window_pool_) return nullptr;
 
     // Линейный поиск. Окон все равно будет не так много, так что не страшно:
-    mtx_lock(&g_Engine.window_pool_mutex);
-    size_t len = Array_len(g_Engine.window_pool);
+    mtx_lock(&_window_pool_mutex_);
+    size_t len = Array_len(_window_pool_);
     for (size_t i = 0; i < len; i++) {
         Window *window = Engine_get_window(i);
         if (window->vars.id == id) {
-            mtx_unlock(&g_Engine.window_pool_mutex);
+            mtx_unlock(&_window_pool_mutex_);
             return window;
         }
     }
-    mtx_unlock(&g_Engine.window_pool_mutex);
+    mtx_unlock(&_window_pool_mutex_);
     return nullptr;
+}
+
+
+// Получить состояние работы главного цикла:
+bool Engine_get_running(void) {
+    if (!_engine_init_) return false;
+    return _engine_.running;
+}
+
+
+// Получить время с момента старта движка (в нс):
+uint64_t Engine_get_uptime(void) {
+    if (!_engine_init_) return 0;
+    return _engine_.uptime;
+}
+
+
+// Получить ECS движка:
+ECS* Engine_get_ecs(void) {
+    if (!_engine_init_) return nullptr;
+    return _engine_.ecs;
+}
+
+
+// Получить дельту времени главного цикла (в секундах):
+double Engine_get_dtime(void) {
+    if (!_engine_init_) return 0.0;
+    return _engine_.dtime;
+}
+
+
+// Получить установленный целевой фпс:
+double Engine_get_target_fps(void) {
+    if (!_engine_init_) return 0.0;
+    return _engine_.target_fps;
+}
+
+
+// Установить целевой фпс:
+void Engine_set_target_fps(double target_fps) {
+    if (!_engine_init_) return;
+    _engine_.target_fps = target_fps;
+}
+
+
+// Получить экземпляр структуры движка:
+Engine* Engine_get_engine(void) {
+    if (!_engine_init_) return nullptr;
+    return &_engine_;
 }

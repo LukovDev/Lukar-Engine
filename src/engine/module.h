@@ -16,7 +16,6 @@ typedef struct Module Module;  // Модуль.
 // Модуль:
 struct Module {
     void (*start)(void);         // Вызывается перед главным циклом.
-    void (*fixed_update)(void);  // Вызывается в главном цикле с фиксированным шагом обновления.
     void (*update)(void);        // Вызывается в главном цикле.
     void (*destroy)(void);       // Вызывается после главного цикла.
     size_t priority;             // Приоритет модуля. Выше = важнее. Вызывается перед менее приоритетными модулями.
@@ -35,9 +34,6 @@ void Module_sort(void);
 
 // Вызвать start() у всех модулей:
 void Module_start(void);
-
-// Вызвать fixed_update() у всех модулей:
-void Module_fixed_update(void);
 
 // Вызвать update() у всех модулей:
 void Module_update(void);
@@ -60,7 +56,6 @@ void Module_destroy(void);
 // Зарегистрировать модуль (короче и проще чем MODULE_REG() но требует реализации static void start, update, destroy):
 #define MODULE_REGISTRY(prio) \
     static void start(void); \
-    static void fixed_update(void); \
     static void update(void); \
     static void destroy(void); \
-    MODULE_REG({ start, fixed_update, update, destroy, prio })
+    MODULE_REG({ start, update, destroy, prio })
