@@ -13,6 +13,10 @@
 #include "node.h"
 
 
+// Константы:
+static const double ENGINE_DEFAULT_TARGET_FPS = 60.0;
+
+
 // Объявление структур:
 typedef struct Engine Engine;  // Движок.
 
@@ -32,27 +36,6 @@ void Engine_entry(void);
 
 // Закрыть движок:
 void Engine_exit(void);
-
-// Получить время со старта движка в секундах:
-double Engine_get_time(void);
-
-// Получить время со старта движка в миллисекундах:
-double Engine_get_time_ms(void);
-
-// Получить время со старта движка в наносекундах:
-double Engine_get_time_ns(void);
-
-// Создать окно (после создание необходимо его открыть через Window_open):
-Window* Engine_create_window(void);
-
-// Уничтожить окно:
-void Engine_destroy_window(uint32_t id);
-
-// Получить окно по индексу в пуле:
-Window* Engine_get_window(size_t index);
-
-// Получить окно по его айди:
-Window* Engine_get_window_by_id(uint32_t id);
 
 // Получить состояние работы главного цикла:
 bool Engine_get_running(void);
@@ -74,3 +57,27 @@ void Engine_set_target_fps(double target_fps);
 
 // Получить экземпляр структуры движка:
 Engine* Engine_get_engine(void);
+
+// Создать окно (после создание необходимо его открыть через Window_open):
+Window* Engine_create_window(void);
+
+// Уничтожить окно:
+void Engine_destroy_window(uint32_t id);
+
+// Получить окно по индексу в пуле:
+Window* Engine_get_window(size_t index);
+
+// Получить окно по его айди:
+Window* Engine_get_window_by_id(uint32_t id);
+
+// Получить время со старта движка в секундах:
+double Engine_get_time(void);
+
+// Получить время со старта движка в миллисекундах:
+double Engine_get_time_ms(void);
+
+// Получить время со старта движка в наносекундах:
+double Engine_get_time_ns(void);
+
+// Получить текущий фпс главного цикла:
+double Engine_get_fps(void);

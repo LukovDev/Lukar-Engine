@@ -24,11 +24,12 @@ static void _handle_init_(void) {
     if (_engine_init_) return;
 
     // Инициализируем структуру движка:
+    _engine_ = (Engine){};  // Сбрасываем на непредвиденный случай.
     _engine_.running = true;
     _engine_.uptime = 0;  // Точка старта движка начинается в _mainloop_().
     _engine_.ecs = ECS_create();
     _engine_.dtime = 0.0;
-    _engine_.target_fps = 60.0;
+    _engine_.target_fps = ENGINE_DEFAULT_TARGET_FPS;
 
     // Пул окон:
     _window_pool_ = Array_create(sizeof(Window*), 256);
@@ -147,6 +148,9 @@ static void _mainloop_(void) {
     while (_engine_.running) {
         uint64_t frame_start = Time_ticks();
 
+        // Если дельта меньше/равна нулю, присваиваем ей 1/fps либо 1 наносекунда.
+        if (_engine_.dtime <= 0.0) _engine_.dtime = (_engine_.target_fps > 0.0) ? (1.0 / _engine_.target_fps) : 1e-9;
+
         // Обрабатываем события:
         _handle_events_();
 
@@ -178,24 +182,52 @@ void Engine_exit(void) {
 }
 
 
-// Получить время со старта движка в секундах:
-double Engine_get_time(void) {
-    if (!_engine_init_) return 0.0;
-    return Time_time(_engine_.uptime);
+// Получить состояние работы главного цикла:
+bool Engine_get_running(void) {
+    if (!_engine_init_) return false;
+    return _engine_.running;
 }
 
 
-// Получить время со старта движка в миллисекундах:
-double Engine_get_time_ms(void) {
-    if (!_engine_init_) return 0.0;
-    return Time_time_ms(_engine_.uptime);
+// Получить время с момента старта движка (в нс):
+uint64_t Engine_get_uptime(void) {
+    if (!_engine_init_) return 0;
+    return _engine_.uptime;
 }
 
 
-// Получить время со старта движка в наносекундах:
-double Engine_get_time_ns(void) {
+// Получить ECS движка:
+ECS* Engine_get_ecs(void) {
+    if (!_engine_init_) return nullptr;
+    return _engine_.ecs;
+}
+
+
+// Получить дельту времени главного цикла (в секундах):
+double Engine_get_dtime(void) {
     if (!_engine_init_) return 0.0;
-    return Time_time_ns(_engine_.uptime);
+    return _engine_.dtime;
+}
+
+
+// Получить установленный целевой фпс:
+double Engine_get_target_fps(void) {
+    if (!_engine_init_) return 0.0;
+    return _engine_.target_fps;
+}
+
+
+// Установить целевой фпс:
+void Engine_set_target_fps(double target_fps) {
+    if (!_engine_init_) return;
+    _engine_.target_fps = target_fps;
+}
+
+
+// Получить экземпляр структуры движка:
+Engine* Engine_get_engine(void) {
+    if (!_engine_init_) return nullptr;
+    return &_engine_;
 }
 
 
@@ -255,50 +287,29 @@ Window* Engine_get_window_by_id(uint32_t id) {
 }
 
 
-// Получить состояние работы главного цикла:
-bool Engine_get_running(void) {
-    if (!_engine_init_) return false;
-    return _engine_.running;
-}
-
-
-// Получить время с момента старта движка (в нс):
-uint64_t Engine_get_uptime(void) {
-    if (!_engine_init_) return 0;
-    return _engine_.uptime;
-}
-
-
-// Получить ECS движка:
-ECS* Engine_get_ecs(void) {
-    if (!_engine_init_) return nullptr;
-    return _engine_.ecs;
-}
-
-
-// Получить дельту времени главного цикла (в секундах):
-double Engine_get_dtime(void) {
+// Получить время со старта движка в секундах:
+double Engine_get_time(void) {
     if (!_engine_init_) return 0.0;
-    return _engine_.dtime;
+    return Time_time(_engine_.uptime);
 }
 
 
-// Получить установленный целевой фпс:
-double Engine_get_target_fps(void) {
+// Получить время со старта движка в миллисекундах:
+double Engine_get_time_ms(void) {
     if (!_engine_init_) return 0.0;
-    return _engine_.target_fps;
+    return Time_time_ms(_engine_.uptime);
 }
 
 
-// Установить целевой фпс:
-void Engine_set_target_fps(double target_fps) {
-    if (!_engine_init_) return;
-    _engine_.target_fps = target_fps;
+// Получить время со старта движка в наносекундах:
+double Engine_get_time_ns(void) {
+    if (!_engine_init_) return 0.0;
+    return Time_time_ns(_engine_.uptime);
 }
 
 
-// Получить экземпляр структуры движка:
-Engine* Engine_get_engine(void) {
-    if (!_engine_init_) return nullptr;
-    return &_engine_;
+// Получить текущий фпс главного цикла:
+double Engine_get_fps(void) {
+    if (!_engine_init_) return 0.0;
+    return (_engine_.dtime > 0.0) ? (1.0 / _engine_.dtime) : (0.0);
 }

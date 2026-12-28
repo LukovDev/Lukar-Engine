@@ -57,6 +57,7 @@ static void update(void) {
         if (Input_get_key_down(window)[K_f]) Window_set_fullscreen(window, !Window_get_fullscreen(window));
         if (Input_get_key_down(window)[K_c]) Window_close(window);
     }
+    // log_msg("FPS: %.2f\n", Engine_get_fps());
 }
 
 
