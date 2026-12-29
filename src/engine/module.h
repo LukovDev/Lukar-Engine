@@ -15,6 +15,7 @@ typedef struct Module Module;  // Модуль.
 
 // Модуль:
 struct Module {
+    void (*entry)(void);         // Вызывается на этапе загрузки движка.
     void (*start)(void);         // Вызывается перед главным циклом.
     void (*update)(void);        // Вызывается в главном цикле.
     void (*destroy)(void);       // Вызывается после главного цикла.
@@ -29,8 +30,11 @@ extern Array *g_ModuleArray;
 // Зарегистрировать модуль (обычно вызывается макросом):
 void Module_registry(const Module *module);
 
-// Сортировка по приоритету (вызвать один раз перед start):
+// Сортировка по приоритету:
 void Module_sort(void);
+
+// Вызвать entry() у всех модулей:
+void Module_entry(void);
 
 // Вызвать start() у всех модулей:
 void Module_start(void);
@@ -53,9 +57,10 @@ void Module_destroy(void);
     }
 
 
-// Зарегистрировать модуль (короче и проще чем MODULE_REG() но требует реализации static void start, update, destroy):
+// Зарегистрировать модуль (короче и проще чем MODULE_REG() но требует реализации entry, start, update, destroy):
 #define MODULE_REGISTRY(prio) \
+    static void entry(void); \
     static void start(void); \
     static void update(void); \
     static void destroy(void); \
-    MODULE_REG({ start, update, destroy, prio })
+    MODULE_REG({ entry, start, update, destroy, prio })

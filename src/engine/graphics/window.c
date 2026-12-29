@@ -9,6 +9,7 @@
 // Подключаем:
 #include <core/core.h>
 #include "input.h"
+#include "renderer.h"
 #include "window.h"
 
 
@@ -127,6 +128,9 @@ bool Window_open(Window *self) {
     Window_set_max_size(self, self->config.max_width, self->config.max_height);
     Window_set_visible(self, self->config.visible);  // Устанавливаем последнее явное состояние.
 
+    // Привязываем окно к рендерингу:
+    Renderer_bind_window(self);
+
     if (self->scene.start) {
         self->scene.start(self);
     }
@@ -142,6 +146,9 @@ bool Window_close(Window *self) {
     if (self->scene.destroy) {
         self->scene.destroy(self);
     }
+
+    // Отвязываем окно от рендеринга:
+    Renderer_unbind_window(self);
 
     if (self->vars.app) {
         SDL_DestroyWindow(self->vars.app);

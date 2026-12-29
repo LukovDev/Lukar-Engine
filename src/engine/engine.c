@@ -22,11 +22,12 @@ static mtx_t _window_pool_mutex_;   // Мьютекс для работы с п�
 // Обработать инициализацию:
 static void _handle_init_(void) {
     if (_engine_init_) return;
+    Module_sort();   // Сортируем модули по приоритету.
 
     // Инициализируем структуру движка:
     _engine_ = (Engine){};  // Сбрасываем на непредвиденный случай.
     _engine_.running = true;
-    _engine_.uptime = 0;  // Точка старта движка начинается в _mainloop_().
+    _engine_.uptime = 0;
     _engine_.ecs = ECS_create();
     _engine_.dtime = 0.0;
     _engine_.target_fps = ENGINE_DEFAULT_TARGET_FPS;
@@ -35,17 +36,30 @@ static void _handle_init_(void) {
     _window_pool_ = Array_create(sizeof(Window*), 256);
     mtx_init(&_window_pool_mutex_, mtx_plain);
 
-    // Инициализируем сабмодули (после движка, ибо сабмодули могут использовать поля движка):
-    graphics_init();
-
+    _engine_.uptime = Time_ticks();
     _engine_init_ = true;
-    Module_sort();  // Сортируем модули по приоритету.
+
+    // Запускаем модули, до инициализации сабмодулей:
+    Module_entry();
+
+    // Инициализируем графику и рендерер:
+    graphics_init();  // Подготавливает другие сабмодули графики и инициализирует SDL.
+    Renderer_init();  // Подготавливает базовые шейдеры и рендерпайплайны, а также GPUDevice.
+
+    // Запускаем модули, но уже полноценно:
+    Module_start();
 }
 
 
 // Обработать закрытие:
 static void _handle_exit_(void) {
     if (!_engine_init_) return;
+
+    // Уничтожаем модули:
+    Module_destroy();
+
+    // Уничтожаем рендерер:
+    Renderer_destroy();  // Отвязывает окна от GPU и удаляет объект GPUDevice.
 
     // Уничтожаем все окна:
     size_t len = Array_len(_window_pool_);
@@ -55,7 +69,7 @@ static void _handle_exit_(void) {
     }
 
     // Освобождаем сабмодули (перед движком, ибо сабмодули могут использовать поля движка):
-    graphics_destroy();
+    graphics_destroy();  // Вызывает выход SDL_Quit().
 
     // Освобождаем память:
     ECS_destroy(&_engine_.ecs);
@@ -138,17 +152,11 @@ static void _handle_delay_(uint64_t frame_start) {
 static void _mainloop_(void) {
     if (!_engine_init_) return;
 
-    // Сохраняем начало от старта движка в тиках (нс):
-    _engine_.uptime = Time_ticks();
-
-    // Запускаем модули:
-    Module_start();
-
     // Главный цикл:
     while (_engine_.running) {
         uint64_t frame_start = Time_ticks();
 
-        // Если дельта меньше/равна нулю, присваиваем ей 1/fps либо 1 наносекунда.
+        // Если дельта меньше/равна нулю, присваиваем ей 1/fps либо 1 наносекунда:
         if (_engine_.dtime <= 0.0) _engine_.dtime = (_engine_.target_fps > 0.0) ? (1.0 / _engine_.target_fps) : 1e-9;
 
         // Обрабатываем события:
@@ -161,9 +169,6 @@ static void _mainloop_(void) {
         // Задержка главного цикла:
         _handle_delay_(frame_start);
     }
-
-    // Уничтожаем модули:
-    Module_destroy();
 }
 
 

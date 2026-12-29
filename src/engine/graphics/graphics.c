@@ -15,9 +15,33 @@
 static bool _init_ = false;
 
 
+// Замена логгера SDL на собственный:
+static void SDLCALL _replace_sdl_logger_(
+    [[maybe_unused]] void *userdata,
+    [[maybe_unused]] int category,
+    [[maybe_unused]] SDL_LogPriority priority,
+    [[maybe_unused]] const char *message
+) {
+    const char *lvl = "I";
+    switch (priority) {
+        case SDL_LOG_PRIORITY_VERBOSE:
+        case SDL_LOG_PRIORITY_DEBUG:    lvl = "D"; break;
+        case SDL_LOG_PRIORITY_INFO:     lvl = "I";  break;
+        case SDL_LOG_PRIORITY_WARN:     lvl = "W";  break;
+        case SDL_LOG_PRIORITY_ERROR:    lvl = "E"; break;
+        case SDL_LOG_PRIORITY_CRITICAL: lvl = "F"; break;
+        default: break;
+    }
+    log_msg("[%s]: %s\n", lvl, message);
+}
+
+
 // Инициализация модуля графики:
 bool graphics_init(void) {
     if (_init_) return false;
+
+    // Устанавливаем логгер SDL_Log на собственный (до SDL_Init):
+    SDL_SetLogOutputFunction(_replace_sdl_logger_, NULL);
 
     // Инициализация SDL:
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {

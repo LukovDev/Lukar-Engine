@@ -37,6 +37,16 @@ void MovementSystem(ECS *ecs) {
 }
 */
 
+
+// Вызывается на этапе загрузки движка:
+static void entry(void) {
+    log_msg("EDITOR entry func!\n");
+    g_Renderer.driver = RENDERER_VULKAN;
+    g_Renderer.debug = true;
+    Engine_set_target_fps(60.0);
+}
+
+
 // Вызывается перед главным циклом:
 static void start(void) {
     log_msg("EDITOR start func!\n");
@@ -56,6 +66,35 @@ static void update(void) {
     if (window) {
         if (Input_get_key_down(window)[K_f]) Window_set_fullscreen(window, !Window_get_fullscreen(window));
         if (Input_get_key_down(window)[K_c]) Window_close(window);
+
+        // 4. Получаем буфер команд для текущего кадра
+        SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(g_Renderer.device);
+        if (!cmd) {
+            log_msg("SDL_AcquireGPUCommandBuffer: %s\n", SDL_GetError());
+        }
+
+        // 5. Запрашиваем текстуру swapchain окна
+        SDL_GPUTexture* swapchain_tex = NULL;
+        if (!SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window->vars.app, &swapchain_tex, NULL, NULL)) {
+            log_msg("SDL_WaitAndAcquireGPUSwapchainTexture: %s\n", SDL_GetError());
+            SDL_CancelGPUCommandBuffer(cmd);
+        }
+
+        // Текстура может быть NULL, если окно свёрнуто
+        if (swapchain_tex != NULL) {
+            SDL_GPUColorTargetInfo color_target = { 0 };
+            color_target.texture = swapchain_tex;
+            color_target.clear_color = (SDL_FColor){ 0.12f, 0.18f, 0.28f, 1.0f };
+            color_target.load_op = SDL_GPU_LOADOP_CLEAR;
+            color_target.store_op = SDL_GPU_STOREOP_STORE;
+
+            // Начинаем и сразу завершаем проход рендеринга для очистки экрана
+            SDL_GPURenderPass* render_pass = SDL_BeginGPURenderPass(cmd, &color_target, 1, NULL);
+            SDL_EndGPURenderPass(render_pass);
+        }
+
+        // 6. Отправляем команды на выполнение
+        SDL_SubmitGPUCommandBuffer(cmd);
     }
     // log_msg("FPS: %.2f\n", Engine_get_fps());
 }

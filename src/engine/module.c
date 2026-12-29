@@ -39,7 +39,7 @@ void Module_registry(const Module *module) {
 }
 
 
-// Сортировка по приоритету (вызвать один раз перед start):
+// Сортировка по приоритету:
 void Module_sort(void) {
     if (!g_ModuleArray) return;
 
@@ -64,6 +64,17 @@ void Module_sort(void) {
 
     Array_destroy(&g_ModuleArray);
     g_ModuleArray = sorted_modules;
+}
+
+
+// Вызвать entry() у всех модулей:
+void Module_entry(void) {
+    if (!g_ModuleArray) return;
+    size_t len = Array_len(g_ModuleArray);
+    for (size_t i = 0; i < len; i++) {
+        Module *m = (Module*)Array_get(g_ModuleArray, i);
+        if (m && m->entry) m->entry();
+    }
 }
 
 

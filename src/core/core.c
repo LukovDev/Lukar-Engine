@@ -42,5 +42,5 @@ bool CoreLib_destroy(void) {
 
 // Получить версию ядра:
 const char* CoreLib_version(void) {
-    return "v1.1.2";
+    return "v1.1.3";
 }

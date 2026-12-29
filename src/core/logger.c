@@ -2,11 +2,11 @@
 // logger.c - Модуль логгера событий.
 //
 // Теги логирования:
+// [D] - Debug.
 // [I] - Info.
 // [W] - Warning.
 // [E] - Error.
-// [GL] - OpenGL.
-// [Тег отсутствует] - Message.
+// [F] - Fatal.
 //
 
 
